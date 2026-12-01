@@ -1,92 +1,108 @@
 {
-  "at": "2026-11-17T20:45:42",
+  "at": "2026-12-01T21:05:30",
   "verdicts": {
     "ranker": {
       "promoted": true,
-      "challenger": "ranker_2026-11-16"
+      "challenger": "ranker_2026-12-01"
     },
     "ranker_open": {
       "promoted": false,
-      "challenger": "ranker_open_2026-11-16"
+      "challenger": "ranker_open_2026-12-01"
     }
   },
   "promoted": true,
-  "challenger": "ranker_2026-11-16",
+  "challenger": "ranker_2026-12-01",
   "window": [
-    "2024-11-16",
-    "2026-11-16"
+    "2024-12-01",
+    "2026-12-01"
   ],
   "preopen_archive_sessions": 1,
   "rule": {
-    "sessions": 492,
-    "first": "2024-11-18",
-    "last": "2026-11-16",
-    "net_bps_per_trade": 28.45,
-    "t_stat": 5.08,
-    "sharpe": 3.62,
-    "up_day_pct": 56.3,
+    "sessions": 493,
+    "first": "2024-12-02",
+    "last": "2026-12-01",
+    "net_bps_per_trade": 29.34,
+    "t_stat": 5.26,
+    "sharpe": 3.75,
+    "up_day_pct": 57.0,
     "max_drawdown_pct": 6.8,
     "by_year": {
-      "2024": 2.9,
+      "2024": 10.6,
       "2025": 31.4,
-      "2026": 28.6
+      "2026": 28.8
     }
   },
   "ranker": {
-    "sessions": 492,
-    "first": "2024-11-18",
-    "last": "2026-11-16",
-    "net_bps_per_trade": 46.24,
-    "t_stat": 6.85,
-    "sharpe": 4.89,
-    "up_day_pct": 60.2,
+    "sessions": 493,
+    "first": "2024-12-02",
+    "last": "2026-12-01",
+    "net_bps_per_trade": 47.3,
+    "t_stat": 6.89,
+    "sharpe": 4.91,
+    "up_day_pct": 61.7,
     "max_drawdown_pct": 11.08,
     "by_year": {
-      "2024": 69.4,
+      "2024": 81.0,
       "2025": 42.9,
-      "2026": 46.8
+      "2026": 49.0
     }
   },
   "ranker_open": {
-    "sessions": 492,
-    "first": "2024-11-18",
-    "last": "2026-11-16",
-    "net_bps_per_trade": 43.76,
-    "t_stat": 6.77,
-    "sharpe": 4.83,
-    "up_day_pct": 60.6,
+    "sessions": 493,
+    "first": "2024-12-02",
+    "last": "2026-12-01",
+    "net_bps_per_trade": 43.77,
+    "t_stat": 6.81,
+    "sharpe": 4.85,
+    "up_day_pct": 61.3,
     "max_drawdown_pct": 7.55,
     "by_year": {
-      "2024": 80.6,
+      "2024": 69.2,
       "2025": 47.1,
-      "2026": 34.8
+      "2026": 37.7
     }
   },
   "vs_rule": {
-    "mean_diff_bps": 17.79,
-    "t_stat": 3.2,
-    "sessions": 492,
-    "a_better_pct": 54.7
+    "mean_diff_bps": 17.96,
+    "t_stat": 3.21,
+    "sessions": 493,
+    "a_better_pct": 55.8
   },
   "open_vs_ranker": {
-    "mean_diff_bps": -2.47,
-    "t_stat": -0.6,
-    "sessions": 492,
-    "a_better_pct": 51.4
+    "mean_diff_bps": -3.53,
+    "t_stat": -0.85,
+    "sessions": 493,
+    "a_better_pct": 49.9
   },
   "ranker_liquidity_cost": {
-    "sessions": 492,
-    "first": "2024-11-18",
-    "last": "2026-11-16",
-    "net_bps_per_trade": 15.43,
-    "t_stat": 2.27,
-    "sharpe": 1.62,
-    "up_day_pct": 50.4,
+    "sessions": 493,
+    "first": "2024-12-02",
+    "last": "2026-12-01",
+    "net_bps_per_trade": 15.99,
+    "t_stat": 2.3,
+    "sharpe": 1.64,
+    "up_day_pct": 52.7,
     "max_drawdown_pct": 15.42,
     "by_year": {
-      "2024": 46.2,
+      "2024": 51.5,
       "2025": 12.0,
-      "2026": 15.1
+      "2026": 17.1
     }
-  }
+  },
+  "ranker_traded": {
+    "sessions": 493,
+    "first": "2024-12-02",
+    "last": "2026-12-01",
+    "net_bps_per_trade": 47.3,
+    "t_stat": 6.89,
+    "sharpe": 4.91,
+    "up_day_pct": 61.7,
+    "max_drawdown_pct": 11.08,
+    "by_year": {
+      "2024": 81.0,
+      "2025": 42.9,
+      "2026": 49.0
+    }
+  },
+  "traded_picks": 8
 }
