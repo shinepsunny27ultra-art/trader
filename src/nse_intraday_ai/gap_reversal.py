@@ -258,6 +258,8 @@ def load_session_bars(symbol: str, session: date,
                       db_path: Path | str = DB_PATH) -> pd.DataFrame:
     """One session of 5m bars indexed 0..74 (09:15 .. 15:25 IST)."""
     start = pd.Timestamp(session, tz=IST)
+    if not Path(db_path).exists():                            # a fresh runner: nothing cached yet
+        return pd.DataFrame(columns=["open", "high", "low", "close"])
     con = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True, timeout=30)
     try:
         frame = pd.read_sql_query(
@@ -678,6 +680,10 @@ def missing_intraday(symbols: list[str], session: date, *, bar: int = 0,
     """
     stamp = pd.Timestamp(session, tz=IST) + pd.Timedelta(minutes=555 + 5 * bar)
     key = stamp.tz_convert("UTC").isoformat()
+    # 2026-11-26..12-01: on a fresh GitHub runner the cache does not exist yet and
+    # the read-only open raised, so the cloud never recorded a day the laptop missed.
+    if not Path(db_path).exists():
+        return list(symbols)
     con = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True, timeout=30)
     try:
         have = {r[0] for r in con.execute(
@@ -868,6 +874,8 @@ class StaleDataError(RuntimeError):
 def session_coverage(symbols: list[str], since: date,
                      db_path: Path | str = DB_PATH) -> dict[date, int]:
     """Symbols with a *real* daily bar (volume > 0) on each date since `since`."""
+    if not Path(db_path).exists():
+        return {}
     con = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True, timeout=30)
     try:
         rows = con.execute(

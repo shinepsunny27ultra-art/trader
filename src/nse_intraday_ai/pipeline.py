@@ -22,6 +22,7 @@ from __future__ import annotations
 
 from datetime import date, datetime, timedelta
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 import pandas as pd
 
@@ -34,6 +35,7 @@ from nse_intraday_ai import ranker as R
 ROOT = Path(__file__).resolve().parents[2]
 REPORTS = ROOT / "data" / "models"
 BOOK_UNIVERSE = 300
+IST_TZ = ZoneInfo("Asia/Kolkata")
 COST_BPS = 13.0
 # The 09:09 list is traded with a market order at 09:15, not in the auction.
 # Measured on 1-minute bars the first minute costs nothing on average for the
@@ -81,6 +83,32 @@ def refresh(through: date, *, days: int = 20, log=print) -> None:
     # the universe (a fresh machine has no archive of it yet).
     from nse_intraday_ai import nse_bands
     nse_bands.load(date.today(), fetch=True, log=lambda m: log(f"  {m}"))
+
+
+# Series whose daily bar for today is still trading when an evening list is built
+# (US cash indices open 20:00 IST; FX, commodities and Treasuries trade round the
+# clock), and the ADRs.  research/gap_book_2026_10/robustness.py tested the evening
+# list with exactly these one session older: +0.4 bps/trade vs the 08:15 list.
+EVENING_UNFINISHED = ("spx", "ndx", "rut", "usvix", "dax", "ftse", "eem", "inda", "dxy", "inr",
+                      "crude", "gold", "copper", "us10y")
+
+
+def drop_unfinished_bars(inputs: FT.Inputs, today: date) -> int:
+    """Remove today's (unfinished) bars of the US/European series and ADRs.
+
+    2026-12-01: two evening builds 16 minutes apart shared 4 of 8 names — the
+    model read the half-finished US bars, which it never saw in training."""
+    syms = [s for s, k in FT.MARKET_SERIES.items() if k in EVENING_UNFINISHED] + list(FT.ADRS)
+    n = 0
+    for sym in syms:
+        frame = inputs.series.get(sym)
+        if frame is None or frame.empty:
+            continue
+        keep = pd.Index([d < today for d in frame.index], dtype=bool)
+        if not keep.all():
+            inputs.series[sym] = frame[keep.to_numpy()]
+            n += 1
+    return n
 
 
 def previous_session(session: date) -> date:
@@ -236,6 +264,11 @@ def morning(session: date, config: G.GapReversalConfig = G.GapReversalConfig(), 
     state.save()
 
     inputs = FT.load_inputs(session - timedelta(days=420), session - timedelta(days=1))
+    today = datetime.now(IST_TZ).date()
+    if session > today:                                       # an evening list
+        dropped = drop_unfinished_bars(inputs, today)
+        if dropped:
+            log(f"  evening list: today's unfinished US/European bars left out ({dropped} series)")
     rows = FT.build(inputs, live_session=session)
     rows = rows.xs(session, level="session", drop_level=False)
     if rows.empty:

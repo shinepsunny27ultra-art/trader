@@ -234,27 +234,93 @@ def _ist(cron: str) -> tuple[int, int, set[int]]:
     return (total % 1440) // 60, total % 60, days
 
 
-def test_workflow_schedule_meets_the_0830_ist_deadline():
+def test_workflow_relays_from_any_start_to_the_next_morning():
+    # GitHub starts this repository's scheduled runs 6-12 h late and at random, so
+    # the run must keep itself alive from whenever it starts until 07:58 next morning.
     yaml = pytest.importorskip("yaml")
     wf = yaml.safe_load((ROOT / ".github" / "workflows" / "gap_picks.yml").read_text())
     on = wf[True] if True in wf else wf["on"]
-    crons = [_ist(c["cron"]) for c in on["schedule"]]
-    weekdays = {1, 2, 3, 4, 5}
-    assert all(days == weekdays for *_, days in crons), crons            # Mon-Fri IST only
-    main = [(h, m) for h, m, _ in crons if h < 7]
-    backups = [(h, m) for h, m, _ in crons if h >= 7]
-    assert main, "an early run that waits for 08:00 IST is required (GitHub starts runs late)"
-    assert all((7, 30) <= b <= (8, 15) for b in backups), backups
-    job = wf["jobs"]["morning_picks"]
-    h, m = main[0]
-    needed = (8 * 60 + 22) - (h * 60 + m)                                # until ~08:22 IST
-    assert job["timeout-minutes"] >= needed + 10
-    assert job["timeout-minutes"] <= 360                                 # GitHub's hard limit
-    assert wf["concurrency"]["cancel-in-progress"] is False             # never kill a waiting run
-    run = job["steps"][-1]["run"]
+    assert len(on["schedule"]) >= 3                                       # every day, spread out
+    jobs = wf["jobs"]
+    legs = [j for j in jobs if j.startswith("relay")]
+    assert len(legs) >= 4
+    for a, b in zip(legs, legs[1:]):
+        assert jobs[b]["needs"] == a
+    for leg in legs:
+        assert jobs[leg]["timeout-minutes"] <= 360                        # GitHub's hard limit
+        step = next(st for st in jobs[leg]["steps"] if "relay" in str(st.get("run", "")))
+        assert step.get("continue-on-error") is True                      # a failed leg keeps the chain
+    gs = _gs()
+    max_h = 5.6                                                           # relay --max-hours default
+    assert max_h * 60 + 15 <= 355 and len(legs) * max_h >= 22.0           # 09:20 start reaches 07:58
+    morning = jobs["morning_picks"]
+    assert morning["needs"] == legs[-1] and morning["if"] == "always()"
+    run = next(st["run"] for st in morning["steps"] if "cloud-fallback" in str(st.get("run", "")))
     assert "cloud-fallback --push" in run and "--dry-run" in run
+    assert jobs["gold"]["needs"] == "morning_picks"
+    assert wf["concurrency"]["cancel-in-progress"] is False
     assert on["workflow_dispatch"]["inputs"]["mode"]["default"] == "dry-run"
-    assert job["permissions"]["contents"] == "write"
+    assert gs.FALLBACK_TOO_LATE == "09:05"
+
+
+def test_relay_targets_today_before_0830_else_the_next_session(monkeypatch):
+    gs = _gs()
+    from nse_intraday_ai import nse_calendar
+    monkeypatch.setattr(nse_calendar, "holidays", lambda refresh=False: {date(2026, 11, 24)})
+    mon = date(2026, 11, 23)
+    t, m = gs.relay_target(datetime(2026, 11, 23, 3, 0, tzinfo=IST))
+    assert t == mon and m == datetime(2026, 11, 23, 7, 58, tzinfo=IST)
+    assert gs.relay_target(datetime(2026, 11, 23, 15, 24, tzinfo=IST))[0] == date(2026, 11, 25)   # Tue holiday
+    assert gs.relay_target(datetime(2026, 11, 27, 9, 20, tzinfo=IST))[0] == date(2026, 11, 30)    # Fri -> Mon
+    # the evening window for Wed 25 starts at 19:00 on Mon 23 (Tue is a holiday)
+    assert not gs.in_evening_window(date(2026, 11, 25), datetime(2026, 11, 23, 18, 30, tzinfo=IST))
+    assert gs.in_evening_window(date(2026, 11, 25), datetime(2026, 11, 23, 21, 4, tzinfo=IST))
+    assert gs.in_evening_window(date(2026, 11, 25), datetime(2026, 11, 25, 2, 44, tzinfo=IST))
+    assert not gs.in_evening_window(date(2026, 11, 25), datetime(2026, 11, 25, 7, 40, tzinfo=IST))
+
+
+def test_cloud_evening_publishes_once_and_never_on_missing_data(monkeypatch, tmp_path):
+    gs = _gs()
+    G = gs.G
+    monkeypatch.setattr(G, "PICKS_PATH", tmp_path / "picks.json")
+    monkeypatch.setattr(gs, "_band_filter", lambda s, p, i, fetch: p)
+    sent, pushed = [], []
+    monkeypatch.setattr(gs, "push", lambda *a, **k: pushed.append(a[0]))
+    now = datetime(2026, 11, 23, 21, 4, tzinfo=IST)
+    target = date(2026, 11, 25)
+    pick = G.Pick(rank=1, symbol="X.NS", side="SHORT", gap_prev_pct=1.0, prev_close=100.0, atr=3.0,
+                  stop_distance=2.25, quantity=1250, position_value=1.25e5, turnover_cr=50.0, ranked_by="ranker")
+    ok_build = lambda t: (date(2026, 11, 23), [pick], {"ranked_by": "ranker"})        # noqa: E731
+    publish = lambda msg: sent.append(msg) or True                                       # noqa: E731
+    # main already has Wednesday's list (the laptop's evening list): stand aside
+    r = gs.cloud_evening(target, now, push_enabled=True, remote=lambda: {"session": "2026-11-25", "publisher": "laptop"},
+                         build=ok_build, publish=publish)
+    assert r.startswith("stood aside") and not sent
+    # NSE's files not out yet: nothing published, no gap-rule fallback
+    def not_ready(t):
+        raise RuntimeError("DataNotReady: no bhavcopy for 2026-11-23")
+    assert gs.cloud_evening(target, now, push_enabled=True, remote=lambda: None, build=not_ready,
+                            publish=publish).startswith("not built")
+    assert not sent
+    # the model failed to load: leave it to the 08:00 leg, which says so
+    bad = lambda t: (date(2026, 11, 23), [pick], {"ranked_by": "rule", "model_error": "ModuleNotFoundError"})  # noqa: E731
+    assert gs.cloud_evening(target, now, push_enabled=True, remote=lambda: None, build=bad,
+                            publish=publish).startswith("not published")
+    # otherwise: published and pushed, marked as sent on time
+    assert gs.cloud_evening(target, now, push_enabled=True, remote=lambda: None, build=ok_build,
+                            publish=publish) == "published"
+    assert sent and pushed
+    saved = G.read_picks()
+    assert saved["session"] == "2026-11-25" and saved["late"] is False
+
+
+def test_fallback_publishes_nothing_after_0905():
+    gs = _gs()
+    clock = Clock("15:24", day=date(2026, 12, 1))
+    args = SimpleNamespace(any_day=False, build_at="08:00", deadline="08:20", no_fetch=True,
+                           history_days=430, dry_run=False, push=False)
+    assert gs.cmd_cloud_fallback(args, clock=clock, sleep=clock.sleep, remote=lambda: None,
+                                 publish=lambda msg: True) == "too late"
 
 
 # ── a late laptop run must not replace a list that went out on time ─────────
