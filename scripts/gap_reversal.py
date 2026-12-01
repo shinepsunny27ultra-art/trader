@@ -30,6 +30,7 @@ from nse_intraday_ai import gap_reversal as G  # noqa: E402
 IST = ZoneInfo("Asia/Kolkata")
 OUT = G.OUT_DIR
 PAPER = OUT / "paper_book.csv"
+META_STATE = ROOT / "data" / "models" / "meta_state.json"
 BACKTEST = OUT / "backtest.json"
 CONFIG = G.GapReversalConfig()
 HISTORY_DAYS_DEFAULT = 20          # calendar days of NSE files the morning refresh looks back
@@ -407,6 +408,11 @@ def cmd_cloud_fallback(args, *, clock=None, sleep=None, remote=None, publish=Non
             files = [G.PICKS_PATH]
             if dated.exists():
                 files.append(dated)
+            # The runner re-learned the sessions the laptop missed: publish that
+            # record too, so the app's guard/drift view is current (the laptop's
+            # own catch-up reaches the same state).
+            if META_STATE.exists():
+                files.append(META_STATE)
             return cloud_sync.publish(files, msg, force=True, attempts=3, guard=nobody_published)
 
     today = clock().date()
@@ -561,6 +567,13 @@ def cmd_levels(args) -> None:
         print("outside the session (a timer fired at boot?): no stop levels before the 09:15 open")
         return
     session = date.fromisoformat(args.date) if args.date else datetime.now(IST).date()
+    in_actions = bool(os.environ.get("GITHUB_ACTIONS"))
+    if in_actions:
+        # The cloud sends stop levels only on mornings the laptop (09:18) did not.
+        remote = _remote_picks() or {}
+        if remote.get("session") == session.isoformat() and remote.get("levels_at"):
+            print(f"{session}: stop levels already on main ({remote['levels_at'][11:16]}) — standing aside")
+            return
     picks = G.load_picks(session)
     if picks is None:
         print(f"no picks saved for {session}; run `picks` first")
@@ -589,6 +602,9 @@ def cmd_levels(args) -> None:
                 capped[p.symbol], p.stop_price = cap[1], cap[0]
             opened.append(p)
     if not opened:
+        if in_actions:                                         # Yahoo may lag: say nothing rather than "no trades"
+            print(f"{session}: no opening bars from Yahoo yet — no levels sent")
+            return
         push(f"Gap-reversal {session:%d %b}", "No opening prices — market holiday or no data yet. "
              "No trades today.", enabled=args.push, priority="default")
         return
@@ -605,6 +621,24 @@ def cmd_levels(args) -> None:
         for p in main)
     body += (f"\nCover everything at {CONFIG.square_off}. (Stops use the "
              f"{'official auction open' if official else 'first 5-minute bar'}; use your own fill if different.)")
+    if in_actions:
+        import json
+
+        from nse_intraday_ai import cloud_sync
+        rel = G.PICKS_PATH.resolve().relative_to(ROOT.resolve()).as_posix()
+
+        def still_needed(read) -> bool:
+            try:
+                cur = json.loads(read(rel) or "{}")
+            except ValueError:
+                return False
+            return cur.get("session") == session.isoformat() and not cur.get("levels_at")
+        if not cloud_sync.publish([G.PICKS_PATH], f"chore(data): cloud stop levels for {session} [skip ci]",
+                                  force=True, attempts=3, guard=still_needed):
+            print("main changed or already has levels — not pushing to the phone")
+            return
+        push(f"🛑 Stop-loss levels {session:%d %b}", body, enabled=args.push)
+        return
     push(f"🛑 Stop-loss levels {session:%d %b}", body, enabled=args.push)
     _sync(f"chore(data): stop levels for {session} [skip ci]")
 
@@ -877,8 +911,8 @@ def cloud_evening(target: date, now: datetime, *, push_enabled: bool, remote=Non
             return not payload or payload.get("session") != target.isoformat()
 
         def publish(msg: str) -> bool:
-            return cloud_sync.publish([G.PICKS_PATH, G.dated_picks_path(target)], msg, force=True,
-                                      attempts=3, guard=nobody_published)
+            files = [G.PICKS_PATH, G.dated_picks_path(target)] + ([META_STATE] if META_STATE.exists() else [])
+            return cloud_sync.publish(files, msg, force=True, attempts=3, guard=nobody_published)
     if not publish(f"chore(data): cloud evening list for {target} [skip ci]"):
         return "stood aside: main got a list first"
     title, body, priority = _list_message(target, prev, picks, info, now)
