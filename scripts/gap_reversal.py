@@ -561,6 +561,13 @@ def cmd_levels(args) -> None:
         print("outside the session (a timer fired at boot?): no stop levels before the 09:15 open")
         return
     session = date.fromisoformat(args.date) if args.date else datetime.now(IST).date()
+    in_actions = bool(os.environ.get("GITHUB_ACTIONS"))
+    if in_actions:
+        # The cloud sends stop levels only on mornings the laptop (09:18) did not.
+        remote = _remote_picks() or {}
+        if remote.get("session") == session.isoformat() and remote.get("levels_at"):
+            print(f"{session}: stop levels already on main ({remote['levels_at'][11:16]}) — standing aside")
+            return
     picks = G.load_picks(session)
     if picks is None:
         print(f"no picks saved for {session}; run `picks` first")
@@ -589,6 +596,9 @@ def cmd_levels(args) -> None:
                 capped[p.symbol], p.stop_price = cap[1], cap[0]
             opened.append(p)
     if not opened:
+        if in_actions:                                         # Yahoo may lag: say nothing rather than "no trades"
+            print(f"{session}: no opening bars from Yahoo yet — no levels sent")
+            return
         push(f"Gap-reversal {session:%d %b}", "No opening prices — market holiday or no data yet. "
              "No trades today.", enabled=args.push, priority="default")
         return
@@ -605,6 +615,24 @@ def cmd_levels(args) -> None:
         for p in main)
     body += (f"\nCover everything at {CONFIG.square_off}. (Stops use the "
              f"{'official auction open' if official else 'first 5-minute bar'}; use your own fill if different.)")
+    if in_actions:
+        import json
+
+        from nse_intraday_ai import cloud_sync
+        rel = G.PICKS_PATH.resolve().relative_to(ROOT.resolve()).as_posix()
+
+        def still_needed(read) -> bool:
+            try:
+                cur = json.loads(read(rel) or "{}")
+            except ValueError:
+                return False
+            return cur.get("session") == session.isoformat() and not cur.get("levels_at")
+        if not cloud_sync.publish([G.PICKS_PATH], f"chore(data): cloud stop levels for {session} [skip ci]",
+                                  force=True, attempts=3, guard=still_needed):
+            print("main changed or already has levels — not pushing to the phone")
+            return
+        push(f"🛑 Stop-loss levels {session:%d %b}", body, enabled=args.push)
+        return
     push(f"🛑 Stop-loss levels {session:%d %b}", body, enabled=args.push)
     _sync(f"chore(data): stop levels for {session} [skip ci]")
 

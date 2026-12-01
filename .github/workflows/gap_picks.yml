@@ -207,3 +207,19 @@ jobs:
               time.sleep(wait)
           PY
           python scripts/gold_book.py open --push
+      # The laptop sends the gap book's stop prices at 09:18; on mornings it is
+      # asleep, the cloud does (from the first 5-minute bar), and the app shows them.
+      - name: Gap-book stop levels, 09:19:30 IST (if the laptop did not)
+        continue-on-error: true
+        run: |
+          python - <<'PY'
+          import time
+          from datetime import datetime
+          from zoneinfo import ZoneInfo
+          now = datetime.now(ZoneInfo("Asia/Kolkata"))
+          wait = (now.replace(hour=9, minute=19, second=30, microsecond=0) - now).total_seconds()
+          if 0 < wait < 3 * 3600:
+              print(f"waiting {wait / 60:.1f} min", flush=True)
+              time.sleep(wait)
+          PY
+          python scripts/gap_reversal.py levels --push
