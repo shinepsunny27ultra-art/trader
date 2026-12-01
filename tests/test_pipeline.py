@@ -125,3 +125,20 @@ def test_learn_through_grades_each_pending_session_once(cache, monkeypatch):
     assert P.learn_through(date(2026, 10, 6), st, None, log=lambda *a: None) == 2
     assert graded == [date(2026, 10, 5), date(2026, 10, 6)] and len(builds) == 1
     assert P.learn_through(date(2026, 10, 6), st, None, log=lambda *a: None) == 0    # idempotent
+
+
+def test_evening_lists_drop_todays_unfinished_us_bars():
+    # 2026-12-01: two evening builds 16 min apart shared 4 of 8 names (half-finished US bars).
+    from nse_intraday_ai import features as FT
+    spx = next(s for s, k in FT.MARKET_SERIES.items() if k == "spx")
+    n225 = next((s for s, k in FT.MARKET_SERIES.items() if k == "n225"), None)
+    days = [date(2026, 11, 27), date(2026, 11, 30), date(2026, 12, 1)]
+    frame = pd.DataFrame({"close": [1.0, 2.0, 3.0]}, index=days)
+    series = {spx: frame.copy(), "INFY": frame.copy()}
+    if n225:
+        series[n225] = frame.copy()
+    inputs = FT.Inputs(bhav=pd.DataFrame(), fo=pd.DataFrame(), series=series, participant=pd.DataFrame())
+    assert P.drop_unfinished_bars(inputs, date(2026, 12, 1)) == 2
+    assert list(inputs.series[spx].index) == days[:2] and list(inputs.series["INFY"].index) == days[:2]
+    if n225:                                                  # Tokyo closed hours ago: kept
+        assert list(inputs.series[n225].index) == days

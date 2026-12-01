@@ -354,6 +354,16 @@ def _sync(message: str) -> None:
 FALLBACK_BUILD_AT = "08:00"     # build the gap-rule list from here (it needs no morning data)
 FALLBACK_DEADLINE = "08:20"     # the laptop's list has priority until here; publish right after
 FALLBACK_POLL_SECONDS = 20
+FALLBACK_TOO_LATE = "09:05"     # the pre-open order window closes; a list after this is noise
+
+# The relay (2026-12-01).  GitHub fires this repository's scheduled runs 6-12 h
+# late and at random, so no cron time can be trusted to land at 08:00.  Instead,
+# whichever run fires keeps itself alive through chained jobs (each <= 6 h):
+# its first leg after EVENING_READY builds the next session's list (an evening
+# list tested as good as the 08:15 one: +0.4 bps/trade, t 0.2), and its last leg
+# wakes at RELAY_MORNING for the 08:00 refresh and the gold lists.
+RELAY_MORNING = "07:58"
+EVENING_READY = "19:00"         # NSE's bhavcopy for the day is out by ~18:00
 
 
 def _at(day: date, hhmm: str) -> datetime:
@@ -405,6 +415,11 @@ def cmd_cloud_fallback(args, *, clock=None, sleep=None, remote=None, publish=Non
         if not is_trading_day(today):
             print(f"{today}: not an NSE trading day — nothing to do")
             return "holiday"
+        if clock().strftime("%H:%M") > FALLBACK_TOO_LATE:
+            # 2026-12-01: a run GitHub started at 15:24 published that day's list —
+            # useless, and it replaced nothing better.  The evening list stands.
+            print(f"{clock():%H:%M} IST: too late to publish today's list (after {FALLBACK_TOO_LATE})")
+            return "too late"
     build_at, deadline = _at(today, args.build_at), _at(today, args.deadline)
     if clock() < build_at:
         wait = (build_at - clock()).total_seconds()
@@ -807,6 +822,84 @@ def cmd_record(args) -> None:
                  [d.isoformat() for d, _ in recorded])
 
 
+def relay_target(now: datetime) -> tuple[date, datetime]:
+    """(the session the relay works toward, when its morning leg must be awake)."""
+    from nse_intraday_ai.nse_calendar import is_trading_day, next_trading_day
+    d = now.date()
+    target = d if is_trading_day(d) and now.strftime("%H:%M") < "08:30" else next_trading_day(d)
+    return target, _at(target, RELAY_MORNING)
+
+
+def in_evening_window(target: date, now: datetime) -> bool:
+    """From 19:00 on the session before `target` until 07:30 on `target` itself."""
+    from nse_intraday_ai.nse_calendar import is_trading_day
+    prev = target - timedelta(days=1)
+    while not is_trading_day(prev):
+        prev -= timedelta(days=1)
+    return _at(prev, EVENING_READY) <= now < _at(target, "07:30")
+
+
+def cloud_evening(target: date, now: datetime, *, push_enabled: bool, remote=None, build=None,
+                  publish=None) -> str:
+    """Build and publish `target`'s list the evening before, unless main already has one.
+
+    Never the gap rule here: if NSE's files are not out yet, a later relay leg retries."""
+    import json
+    remote = remote or _remote_picks
+    current = remote()
+    if current and current.get("session") == target.isoformat():
+        return f"stood aside: main already has the list for {target} ({current.get('publisher', '?')})"
+    if build is None:
+        from nse_intraday_ai import pipeline as P
+
+        def build(t):
+            return P.morning(t, CONFIG, fetch=True, history_days=CLOUD_HISTORY_DAYS)
+    try:
+        prev, picks, info = build(target)
+    except Exception as exc:                                  # noqa: BLE001 — DataNotReady etc.
+        return f"not built yet ({type(exc).__name__}: {str(exc)[:120]})"
+    if info.get("model_error"):                               # the 08:00 leg retries and says so
+        return f"not published: the model did not load ({info['model_error'][:120]})"
+    picks = _band_filter(target, picks, info, fetch=True)
+    G.with_entry_limits(picks, CONFIG)
+    G.save_picks(target, picks, CONFIG, based_on=prev.isoformat(), source="nse", **info)
+    G.mark_published(target, now, late=False)
+    if publish is None:
+        from nse_intraday_ai import cloud_sync
+        rel = G.PICKS_PATH.resolve().relative_to(ROOT.resolve()).as_posix()
+
+        def nobody_published(read) -> bool:
+            raw = read(rel)
+            try:
+                payload = json.loads(raw) if raw else None
+            except ValueError:
+                return True
+            return not payload or payload.get("session") != target.isoformat()
+
+        def publish(msg: str) -> bool:
+            return cloud_sync.publish([G.PICKS_PATH, G.dated_picks_path(target)], msg, force=True,
+                                      attempts=3, guard=nobody_published)
+    if not publish(f"chore(data): cloud evening list for {target} [skip ci]"):
+        return "stood aside: main got a list first"
+    title, body, priority = _list_message(target, prev, picks, info, now)
+    push(title, body, enabled=push_enabled, priority=priority)
+    return "published"
+
+
+def cmd_relay(args) -> None:
+    """One leg of the GitHub relay: the evening list if due, then sleep toward the morning."""
+    import time as _time
+    now = datetime.now(IST)
+    target, morning = relay_target(now)
+    print(f"{now:%a %H:%M} IST: working toward {target:%a %d %b}, morning leg at {morning:%a %H:%M}", flush=True)
+    if in_evening_window(target, now):
+        print(cloud_evening(target, now, push_enabled=args.push), flush=True)
+    wait = min((morning - datetime.now(IST)).total_seconds(), args.max_hours * 3600)
+    if wait > 0:
+        print(f"sleeping {wait / 3600:.2f} h", flush=True)
+        _time.sleep(wait)
+
+
 def watchdog_message(payload: dict | None, today: date, now: datetime) -> str | None:
     """None if today's list is out (and ranked as intended); else the alert to push."""
     if not payload or payload.get("session") != today.isoformat():
@@ -827,8 +920,8 @@ def cmd_watchdog(args) -> None:
     if not is_trading_day(now.date()):
         print(f"{now.date()}: not a trading day")
         return
-    if now.strftime("%H:%M") < "08:20":                     # the lists are due by 08:21
-        print(f"{now:%H:%M}: too early to judge — the list is due by 08:21")
+    if not "08:20" <= now.strftime("%H:%M") <= "09:30":      # the list is due by 08:21
+        print(f"{now:%H:%M}: outside 08:20-09:30 — nothing useful to say")
         return
     raw = cloud_sync.read_remote(G.PICKS_PATH)
     try:
@@ -923,6 +1016,9 @@ def main() -> None:
     f.add_argument("--deadline", default=FALLBACK_DEADLINE, help="HH:MM IST the laptop has priority until")
     f.add_argument("--dry-run", action="store_true", help="build and decide, but neither publish nor push")
     f.add_argument("--any-day", action="store_true", help="skip the trading-day check (tests/dry runs)")
+    r = sub.add_parser("relay", help="GitHub: one relay leg (evening list if due, then sleep toward 07:58)")
+    r.add_argument("--push", action="store_true", help="send a published evening list to the phone")
+    r.add_argument("--max-hours", type=float, default=5.6, help="longest sleep (a job may run 6 h)")
     w = sub.add_parser("watchdog", help="alert if today's list never reached main (GitHub, ~08:35 IST)")
     w.add_argument("--push", action="store_true", help="send to the phone via ntfy")
     b = sub.add_parser("backtest")
@@ -933,7 +1029,7 @@ def main() -> None:
     b.add_argument("--save", action="store_true", help=f"write {BACKTEST.relative_to(ROOT)} for the app")
     args = parser.parse_args()
     {"picks": cmd_picks, "final": cmd_final, "levels": cmd_levels, "record": cmd_record,
-     "watchdog": cmd_watchdog,
+     "watchdog": cmd_watchdog, "relay": cmd_relay,
      "backtest": cmd_backtest, "cloud-fallback": cmd_cloud_fallback}[args.cmd](args)
 
 
