@@ -30,6 +30,7 @@ from nse_intraday_ai import gap_reversal as G  # noqa: E402
 IST = ZoneInfo("Asia/Kolkata")
 OUT = G.OUT_DIR
 PAPER = OUT / "paper_book.csv"
+META_STATE = ROOT / "data" / "models" / "meta_state.json"
 BACKTEST = OUT / "backtest.json"
 CONFIG = G.GapReversalConfig()
 HISTORY_DAYS_DEFAULT = 20          # calendar days of NSE files the morning refresh looks back
@@ -407,6 +408,11 @@ def cmd_cloud_fallback(args, *, clock=None, sleep=None, remote=None, publish=Non
             files = [G.PICKS_PATH]
             if dated.exists():
                 files.append(dated)
+            # The runner re-learned the sessions the laptop missed: publish that
+            # record too, so the app's guard/drift view is current (the laptop's
+            # own catch-up reaches the same state).
+            if META_STATE.exists():
+                files.append(META_STATE)
             return cloud_sync.publish(files, msg, force=True, attempts=3, guard=nobody_published)
 
     today = clock().date()
@@ -905,8 +911,8 @@ def cloud_evening(target: date, now: datetime, *, push_enabled: bool, remote=Non
             return not payload or payload.get("session") != target.isoformat()
 
         def publish(msg: str) -> bool:
-            return cloud_sync.publish([G.PICKS_PATH, G.dated_picks_path(target)], msg, force=True,
-                                      attempts=3, guard=nobody_published)
+            files = [G.PICKS_PATH, G.dated_picks_path(target)] + ([META_STATE] if META_STATE.exists() else [])
+            return cloud_sync.publish(files, msg, force=True, attempts=3, guard=nobody_published)
     if not publish(f"chore(data): cloud evening list for {target} [skip ci]"):
         return "stood aside: main got a list first"
     title, body, priority = _list_message(target, prev, picks, info, now)
