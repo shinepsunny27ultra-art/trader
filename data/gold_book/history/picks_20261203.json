@@ -1,11 +1,11 @@
 {
   "session": "2026-12-03",
-  "stage": "preopen",
-  "generated_at": "2026-12-03T09:00:32+05:30",
+  "stage": "open",
+  "generated_at": "2026-12-03T09:16:03+05:30",
   "gold": {
-    "overnight_pct": 1.06,
-    "trend20_pct": -6.29,
-    "vs_ma50_pct": -8.77,
+    "overnight_pct": 1.12,
+    "trend20_pct": -6.24,
+    "vs_ma50_pct": -8.72,
     "trend": "DOWN"
   },
   "picks": [
@@ -58,7 +58,7 @@
       "lender": false,
       "tradable": true,
       "prev_close": 650.65,
-      "gap_pct": null,
+      "gap_pct": 1.42,
       "beta": 0.16,
       "turnover_cr": 37.0
     },
@@ -67,7 +67,7 @@
       "lender": false,
       "tradable": true,
       "prev_close": 294.0,
-      "gap_pct": null,
+      "gap_pct": 0.31,
       "beta": 0.307,
       "turnover_cr": 10.8
     },
@@ -76,7 +76,7 @@
       "lender": true,
       "tradable": true,
       "prev_close": 553.4,
-      "gap_pct": null,
+      "gap_pct": 0.47,
       "beta": 0.282,
       "turnover_cr": 506.0
     },
@@ -85,7 +85,7 @@
       "lender": false,
       "tradable": true,
       "prev_close": 710.95,
-      "gap_pct": null,
+      "gap_pct": -0.55,
       "beta": 0.234,
       "turnover_cr": 1201.3
     },
@@ -94,7 +94,7 @@
       "lender": true,
       "tradable": true,
       "prev_close": 260.25,
-      "gap_pct": null,
+      "gap_pct": 1.06,
       "beta": 0.415,
       "turnover_cr": 250.4
     },
@@ -103,7 +103,7 @@
       "lender": false,
       "tradable": false,
       "prev_close": 12.81,
-      "gap_pct": null,
+      "gap_pct": 1.01,
       "beta": 0.126,
       "turnover_cr": 22.9
     },
@@ -112,7 +112,7 @@
       "lender": true,
       "tradable": true,
       "prev_close": 2486.1,
-      "gap_pct": null,
+      "gap_pct": 0.96,
       "beta": 0.511,
       "turnover_cr": 321.9
     },
@@ -121,7 +121,7 @@
       "lender": false,
       "tradable": false,
       "prev_close": 14.16,
-      "gap_pct": null,
+      "gap_pct": 0.71,
       "beta": 0.18,
       "turnover_cr": 467.1
     },
@@ -130,7 +130,7 @@
       "lender": false,
       "tradable": true,
       "prev_close": 572.75,
-      "gap_pct": null,
+      "gap_pct": 0.39,
       "beta": 0.202,
       "turnover_cr": 25.2
     },
@@ -148,7 +148,7 @@
       "lender": false,
       "tradable": true,
       "prev_close": 298.2,
-      "gap_pct": null,
+      "gap_pct": 0.0,
       "beta": 0.255,
       "turnover_cr": 52.8
     },
@@ -157,7 +157,7 @@
       "lender": false,
       "tradable": true,
       "prev_close": 213.11,
-      "gap_pct": null,
+      "gap_pct": -0.99,
       "beta": 0.193,
       "turnover_cr": 36.0
     },
@@ -166,7 +166,7 @@
       "lender": false,
       "tradable": true,
       "prev_close": 950.4,
-      "gap_pct": null,
+      "gap_pct": -0.78,
       "beta": 0.154,
       "turnover_cr": 119.4
     },
@@ -184,7 +184,7 @@
       "lender": false,
       "tradable": true,
       "prev_close": 3764.7,
-      "gap_pct": null,
+      "gap_pct": 0.26,
       "beta": 0.187,
       "turnover_cr": 39.5
     },
@@ -193,7 +193,7 @@
       "lender": false,
       "tradable": true,
       "prev_close": 4600.7,
-      "gap_pct": null,
+      "gap_pct": 0.1,
       "beta": 0.156,
       "turnover_cr": 596.3
     },
@@ -202,7 +202,7 @@
       "lender": false,
       "tradable": false,
       "prev_close": 159.41,
-      "gap_pct": null,
+      "gap_pct": 0.43,
       "beta": 0.278,
       "turnover_cr": 4.7
     }
@@ -214,9 +214,10 @@
     "stop_atr": 0.75,
     "capital_per_name": 125000.0
   },
-  "opens_from": null,
+  "opens_from": "pre-open auction (NSE)",
   "publisher": "github-actions",
   "published": {
-    "preopen": "2026-12-03T09:00:30+05:30"
+    "preopen": "2026-12-03T09:00:30+05:30",
+    "open": "2026-12-03T09:16:00+05:30"
   }
 }
