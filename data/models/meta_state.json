@@ -1,11 +1,11 @@
 {
   "weights": {
-    "ranker": 0.8482586149218967,
-    "rule": 0.15174138507810325
+    "ranker": 0.7955592891797298,
+    "rule": 0.20444071082027016
   },
   "eta": 0.5,
   "floor": 0.05,
-  "updated_through": "2026-12-02",
+  "updated_through": "2026-12-03",
   "history": [
     {
       "session": "2026-09-30",
@@ -551,12 +551,25 @@
       },
       "book": -4.725208282470703,
       "cusum": 12.03
+    },
+    {
+      "session": "2026-12-03",
+      "weights": {
+        "ranker": 0.7955592891797298,
+        "rule": 0.20444071082027016
+      },
+      "returns": {
+        "rule": 107.13243103027344,
+        "ranker": 54.38520050048828
+      },
+      "book": 54.38520050048828,
+      "cusum": 0.0
     }
   ],
   "expected_bps": 47.3,
   "slack_bps": 40.0,
   "threshold_bps": 1000.0,
-  "cusum": 12.0252082824707,
+  "cusum": 0.0,
   "alarm": false,
   "alarm_session": null,
   "alarm_sessions_elapsed": 0,
@@ -2263,6 +2276,11 @@
       "session": "2026-12-02",
       "rule": 2.423480987548828,
       "ranker": -4.725208282470703
+    },
+    {
+      "session": "2026-12-03",
+      "rule": 107.13243103027344,
+      "ranker": 54.38520050048828
     }
   ],
   "guard_window": 60,
