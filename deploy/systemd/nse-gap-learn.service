@@ -1,7 +1,7 @@
 [Unit]
 Description=Gap-reversal book: weekly retrain, walk-forward review, promote on evidence
 After=network-online.target nse-gap-picks.service nse-gap-record.service
-# When the laptop is switched on in the morning, a due retrain (10 GB, ~25 min) must not
+# When the laptop is switched on in the morning, a due retrain (~9.6 GB, ~25 min) must not
 # compete with the 08:15 list: it starts after the list (and the catch-up record) are out.
 
 [Service]
@@ -10,4 +10,4 @@ WorkingDirectory=%h/trading-workspace
 ExecStart=%h/trading-workspace/.venv/bin/python %h/trading-workspace/scripts/learn.py --if-needed --push
 TimeoutStartSec=5400
 Nice=10
-MemoryMax=10G
+MemoryMax=12G
