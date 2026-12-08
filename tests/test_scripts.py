@@ -343,3 +343,37 @@ def test_weekly_digest_summarizes_a_week_and_flags_untraded_days():
     assert rec["untraded"] == ["2026-12-01"] and rec["gold_net"] == 300.0
     assert "₹+6,000" in title and "Tue 01  no tradable list" in body and "since 29 Sep: ₹+6,100" in body
     assert wd.week_of(date(2026, 12, 3)) == (date(2026, 11, 30), date(2026, 12, 4))
+
+
+def test_health_git_check_catches_an_emptied_commit_after_power_loss(tmp_path, monkeypatch):
+    import subprocess
+    hc = _load_health()
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    run = lambda *a: subprocess.run(["git", "-C", str(repo), *a], check=True, capture_output=True)  # noqa: E731
+    run("init", "-q", "-b", "devel")
+    (repo / "a.txt").write_text("x\n")
+    run("add", "a.txt")
+    run("-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", "one")
+    monkeypatch.setattr(hc, "ROOT", repo)
+    assert hc.check_git()[1] == hc.OK
+    head = subprocess.run(["git", "-C", str(repo), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
+    obj = repo / ".git" / "objects" / head[:2] / head[2:]
+    obj.chmod(0o644)
+    obj.write_bytes(b"")                                       # what the 2026-12-08 power cut left
+    assert hc.check_git()[1] == hc.FAIL
+
+
+def test_health_finds_paper_book_sessions_missing_on_main(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    hc = _load_health()
+    monkeypatch.setattr(hc, "ROOT", tmp_path)
+    book = tmp_path / "data" / "gap_reversal" / "paper_book.csv"
+    book.parent.mkdir(parents=True)
+    book.write_text("session,symbol,net\n2026-12-07,A,1\n2026-12-08,B,2\n")
+    fake = SimpleNamespace(read_remote=lambda path, timeout=20: "session,symbol,net\n2026-12-07,A,1\n")
+    assert hc.paper_book_behind(fake) == "2026-12-08"
+    same = SimpleNamespace(read_remote=lambda path, timeout=20: book.read_text())
+    assert hc.paper_book_behind(same) is None
+    offline = SimpleNamespace(read_remote=lambda path, timeout=20: (_ for _ in ()).throw(OSError()))
+    assert hc.paper_book_behind(offline) is None
