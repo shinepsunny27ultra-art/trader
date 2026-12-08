@@ -14,6 +14,33 @@ git checkout fa1b3e2 -- scripts/<name>.py # restore one
 
 Newest first.
 
+## 2026-12-08 — a power loss and its causes; leaner retrain; weekly digest; new champion
+
+**The crash was self-inflicted.** At 14:54 the laptop froze and lost power. A background measurement
+waited for the retrain with `until ! systemctl is-active --quiet nse-gap-learn`; a running oneshot unit
+is `activating`, not `active`, so the loop exited at once and a ~10 GB panel build ran beside the
+9.6 GB retrain on a 15 GB laptop. Git objects written 12 s before the cut came back empty (HEAD,
+origin/main). Repaired from GitHub (the commit had been pushed 1 s earlier); the working tree and every
+data file checked intact (JSON/CSV/pickles parse, `PRAGMA quick_check` ok). The 19:32 record after the
+reboot could not publish (damaged repository) and nothing said so.
+
+**Protections.** Repo `core.fsync=committed`; paper books and gold marks written with
+`atomic_write_csv` (fsync + rename); health check: `git repository` readable (FAIL, pushed) and the
+cloud-copy check re-pushes when main lacks a paper-book day.
+
+**Retrain memory.** Panel assembly picks each row by position instead of `stack().reindex()` per
+feature (retrain cgroup peak 10.70 → 9.64 GB), and `_Features` stores every feature as float32 at once
+except the ten that later features read — output bit-for-bit identical to the original code (research
+panel 2024-06..2025-12 and a live build). Full 10-year panel: 8.7 GB peak RSS, 129 s. MemoryMax 12 GiB.
+
+**Weekly review 2026-12-08:** `ranker_2026-12-07` promoted (ranker − rule +16.6 bps/day, t 2.96); the open
+model stays off (−1.9, t −0.44); market outlook refit (direction 61.9%, corr 0.20).
+
+**Also:** a weekly phone digest after each week's last session (cloud, once per week) and a by-week table
+on the Performance page; every list carries a timestamped build log (2026-12-04's cloud build took 41
+minutes and GitHub logs need a login); no duplicate evening lists or stop levels when laptop and cloud
+both run.
+
 ## 2026-11-24 — correction: top-6 was adopted on stale scores and reverted; GitHub runs 4–8 h late
 
 **Top-6 reverted.** The 2026-11-23 sweep below joined the 27-Oct walk-forward scores
