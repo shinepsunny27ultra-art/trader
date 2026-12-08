@@ -519,10 +519,26 @@ def page_performance() -> None:
         st.caption(f"5-minute backtest {s['first']} → {s['last']}: {s['avg_net_bps']:+.1f} bps/trade net, "
                    f"win rate {s['win_rate_pct']:.0f}%, {s['stops_hit']}/{s['trades']} stops. Decade: "
                    f"{decade.get('net_bps_per_trade', 0):+.1f} bps/trade, t = {decade.get('t_stat')}.")
+    _by_week(book)
     _by_source(book, state)
     _by_stock(book)
     st.markdown("**Trades**")
     table(book.sort_values(["session", "symbol"], ascending=[False, True]).round(2), "paper_trades")
+
+
+def _by_week(book: pd.DataFrame) -> None:
+    """Week-by-week (Monday) result: the same figures the Friday phone digest sends."""
+    d = pd.to_datetime(book["session"])
+    wk = (d - pd.to_timedelta(d.dt.weekday, unit="D")).dt.strftime("%Y-%m-%d")
+    daily = book.assign(week=wk).groupby(["week", "session"])["net"].sum().reset_index()
+    g = daily.groupby("week").agg(Sessions=("net", "size"), Net=("net", "sum"),
+                                  UpDays=("net", lambda x: int((x > 0).sum())),
+                                  Best=("net", "max"), Worst=("net", "min")).reset_index()
+    g["Cumulative ₹"] = g["Net"].cumsum()
+    g = g.rename(columns={"week": "Week of", "Net": "Net ₹", "UpDays": "Up days",
+                          "Best": "Best day ₹", "Worst": "Worst day ₹"}).round(0)
+    st.markdown("**By week**")
+    table(g.sort_values("Week of", ascending=False), "paper_by_week")
 
 
 SOURCE_LABEL = {"laptop-morning": "Laptop, 08:15 model list", "laptop-evening": "Laptop, evening list",
