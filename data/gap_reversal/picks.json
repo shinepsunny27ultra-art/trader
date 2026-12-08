@@ -1,6 +1,6 @@
 {
   "session": "2026-12-08",
-  "generated_at": "2026-12-06T21:01:08+05:30",
+  "generated_at": "2026-12-07T21:04:48+05:30",
   "publisher": "laptop",
   "config": {
     "universe_size": 300,
@@ -248,13 +248,13 @@
       "stop_pct": 4.175
     }
   ],
-  "based_on": "2026-12-04",
+  "based_on": "2026-12-07",
   "source": "nse",
   "ranked_by": "ranker",
-  "guard_t": 1.01,
+  "guard_t": 0.95,
   "weights": {
-    "rule": 0.1732802158436637,
-    "ranker": 0.8267197841563363
+    "rule": 0.22682688251086475,
+    "ranker": 0.7731731174891353
   },
   "experts": [
     "rule",
@@ -360,22 +360,22 @@
     }
   },
   "drift_alarm": false,
-  "cusum": 0.0,
+  "cusum": 65.4,
   "cautious_mode": false,
   "size_multiplier": 0.5,
   "market_outlook": {
-    "predicted_open_to_close_bps": -9.9,
+    "predicted_open_to_close_bps": 0.8,
     "rally_cut_bps": -17.39,
     "rally_predicted": true,
     "size_multiplier": 0.5,
     "trained_through": "2026-12-01",
     "inputs_missing": 0
   },
-  "learned_through": "2026-12-04",
+  "learned_through": "2026-12-07",
   "candidates": 280,
   "missing_inputs": [],
   "model_error": null,
-  "published_at": "2026-12-06T21:01:08+05:30",
+  "published_at": "2026-12-07T21:04:48+05:30",
   "late": false,
-  "levels_at": "2026-12-08T09:19:32+05:30"
+  "levels_at": "2026-12-08T14:31:35+05:30"
 }
