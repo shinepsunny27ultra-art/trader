@@ -198,6 +198,35 @@ def _quiet_numpy(fn):
     return wrapper
 
 
+class _Features(dict):
+    """The (sessions x symbols) feature frames of `build`.
+
+    Every feature leaves `build` as float32.  One that no later feature reads is
+    stored as float32 the moment it is set — the same final values, half the
+    memory (2026-12-08: the weekly retrain's panel build peaked at 9.6-10.7 GB on a
+    15 GB laptop that then froze).  The few that later features read stay float64
+    until the end; reading any other one raises, so a new dependency cannot
+    silently change precision — add it to READ_AGAIN.
+    """
+    READ_AGAIN = frozenset({"gap1", "ret1", "ret5", "intra1", "atr_pct", "relvol1", "deliv1", "oi_chg1",
+                            "gap_mean20", "intra_mean20"})
+
+    def __setitem__(self, key: str, value) -> None:
+        if key not in self.READ_AGAIN and isinstance(value, pd.DataFrame):
+            value = value.astype("float32")
+        super().__setitem__(key, value)
+
+    def __getitem__(self, key: str):
+        if key not in self.READ_AGAIN:
+            raise KeyError(f"feature {key!r} is stored as float32 for memory; add it to "
+                           "_Features.READ_AGAIN before computing other features from it")
+        return super().__getitem__(key)
+
+    def update(self, other=(), **kw) -> None:
+        for key, value in dict(other, **kw).items():
+            self[key] = value
+
+
 @_quiet_numpy
 def build(inputs: Inputs, *, universe: int = 400, live_session: date | None = None,
           min_price: float = 50.0, stop_atr: float = STOP_ATR, prefilter: int = 600,
@@ -257,7 +286,7 @@ def build(inputs: Inputs, *, universe: int = 400, live_session: date | None = No
     hi_adj, lo_adj = h * scale, l * scale
 
     lag = lambda x, k=1: x.shift(k)  # noqa: E731
-    f: dict[str, pd.DataFrame] = {}
+    f: dict[str, pd.DataFrame] = _Features()
     f["gap1"], f["gap2"], f["gap3"] = lag(gap), lag(gap, 2), lag(gap, 3)
     f["gap_sum5"] = lag(gap.rolling(5, min_periods=3).sum())
     f["gap_mean20"] = lag(gap.rolling(20, min_periods=10).mean())
