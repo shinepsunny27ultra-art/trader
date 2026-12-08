@@ -159,6 +159,43 @@ def check_learning() -> tuple[str, str, str]:
             f"sessions never graded: {', '.join(missing)}" if missing else f"complete through {through}")
 
 
+def paper_book_behind(cloud_sync) -> str | None:
+    """The newest local paper-book session that `main` lacks, or None.
+
+    2026-12-08: the 19:32 record ran while the git repository was damaged; the
+    day's result stayed on the laptop and the app showed the day before."""
+    import io
+
+    import pandas as pd
+    path = ROOT / "data" / "gap_reversal" / "paper_book.csv"
+    if not path.exists():
+        return None
+    try:
+        local = set(pd.read_csv(path)["session"])
+        raw = cloud_sync.read_remote(path, timeout=20)
+        remote = set(pd.read_csv(io.StringIO(raw))["session"]) if raw else set()
+    except Exception:                                         # noqa: BLE001 — offline: not judged here
+        return None
+    missing = sorted(local - remote)
+    return missing[-1] if missing else None
+
+
+def check_git() -> tuple[str, str, str]:
+    """The repository is readable: every push to GitHub (the app, the cloud) goes through it.
+
+    2026-12-08: a power loss left the branch's commit as an empty file and every
+    publish failed silently until it was repaired."""
+    head = _run("git", "-C", str(ROOT), "rev-parse", "--verify", "-q", "HEAD^{commit}")
+    if not head:
+        return ("git repository", FAIL, "HEAD is unreadable — publishing to GitHub is broken "
+                "(empty objects after a power loss? see the 2026-12-08 repair)")
+    tree = subprocess.run(["git", "-C", str(ROOT), "cat-file", "-e", "HEAD^{tree}"], capture_output=True,
+                          timeout=15).returncode
+    if tree:
+        return ("git repository", FAIL, f"the commit {head[:7]} has no readable tree — publishing is broken")
+    return ("git repository", OK, f"HEAD {head[:7]} readable")
+
+
 def check_cloud_copy() -> tuple[str, str, str]:
     """The Streamlit Cloud app shows GitHub `main`: is its list the laptop's list?
 
@@ -184,14 +221,16 @@ def check_cloud_copy() -> tuple[str, str, str]:
         except ValueError:
             return None
     main = remote()
-    if key(main) == key(local):
+    book_behind = paper_book_behind(cloud_sync)
+    if key(main) == key(local) and not book_behind:
         return ("cloud copy (Streamlit)", OK, f"main has the list for {local.get('session')}")
-    if main is not None and key(main) > key(local):
+    if main is not None and key(main) > key(local) and not book_behind:
         return ("cloud copy (Streamlit)", OK, f"main has a newer list ({main.get('publisher', '?')})")
     healed = cloud_sync.publish(cloud_sync.state_files(), "chore(data): re-sync the dashboard files [skip ci]",
                                 attempts=2, log=lambda *a: None)
-    if healed and key(remote()) == key(local):
-        return ("cloud copy (Streamlit)", OK, f"main was behind; re-pushed the list for {local.get('session')}")
+    if healed and key(remote()) >= key(local) and not paper_book_behind(cloud_sync):
+        return ("cloud copy (Streamlit)", OK, f"main was behind; re-pushed the dashboard files "
+                f"(list {local.get('session')}{', paper book ' + book_behind if book_behind else ''})")
     return ("cloud copy (Streamlit)", WARN,
             f"main shows {key(main)[0] or 'nothing'}, laptop {local.get('session')}: push failed (network?)")
 
@@ -392,7 +431,7 @@ def check_model_loads() -> tuple[str, str, str]:
 
 # Checks worth a phone push (the rest are chronic or cosmetic: pre-open archive,
 # intraday monitor feed, linger).
-PUSH_CHECKS = ("disk", "champion model loads", "NSE bhavcopy", "gap-reversal picks", "model inputs",
+PUSH_CHECKS = ("disk", "champion model loads", "git repository", "NSE bhavcopy", "gap-reversal picks", "model inputs",
                "drift alarm", "lists published", "unrecorded sessions", "cloud copy (Streamlit)",
                "model review", "webpage", "app memory", "unit ")
 ALERTS = ROOT / "data" / "health_alerts.json"
@@ -450,6 +489,7 @@ def main() -> int:
     checks.append(check_published(now))
     checks.append(check_unrecorded(now))
     checks.append(check_preopen(now))
+    checks.append(check_git())
     checks.append(check_cloud_copy())
     checks.append(check_intraday(now))
 
