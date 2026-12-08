@@ -27,6 +27,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from nse_intraday_ai import gap_reversal as G  # noqa: E402
+from nse_intraday_ai.atomic_io import atomic_write_csv  # noqa: E402
 
 IST = ZoneInfo("Asia/Kolkata")
 OUT = G.OUT_DIR
@@ -829,7 +830,7 @@ def cmd_record(args) -> None:
         if adopted:
             print(f"adopted from main (recorded by the cloud): {', '.join(adopted)}")
             OUT.mkdir(parents=True, exist_ok=True)
-            book.sort_values(["session", "symbol"]).to_csv(PAPER, index=False)
+            atomic_write_csv(PAPER, book.sort_values(["session", "symbol"]), index=False)
     if args.date:
         sessions = [date.fromisoformat(args.date)]
     else:
@@ -889,7 +890,7 @@ def cmd_record(args) -> None:
     if not recorded and not dropped_late:
         return
     OUT.mkdir(parents=True, exist_ok=True)
-    book.sort_values(["session", "symbol"]).to_csv(PAPER, index=False)
+    atomic_write_csv(PAPER, book.sort_values(["session", "symbol"]), index=False)
     if not recorded:
         if not os.environ.get("GITHUB_ACTIONS"):
             _sync("chore(data): paper book without LATE lists [skip ci]")
