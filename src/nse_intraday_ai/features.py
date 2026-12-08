@@ -519,12 +519,24 @@ def build(inputs: Inputs, *, universe: int = 400, live_session: date | None = No
     # book loses nothing real by dropping fills it could never have had.
     names = rows.get_level_values("symbol")
     rows = rows[~names.isin([s for s in names.unique() if nse_bands.is_etf(s, inputs.etfs)])]
-    out = pd.DataFrame({k: v.stack().reindex(rows).astype("float32").to_numpy() for k, v in f.items()},
-                       index=rows)
+    # Pick each row's value out of the (sessions x symbols) grid by position.
+    # 2026-12-08: `frame.stack().reindex(rows)` built a multi-million-entry index for
+    # every one of ~150 features while all of them were held: the weekly retrain
+    # peaked at 10.7 GB against its 10 GiB cap.  Same values (tested bit-for-bit),
+    # and each wide frame is released as soon as it has been read.
+    at_i = sessions.get_indexer(rows.get_level_values(0))
+    at_j = pd.Index(symbols).get_indexer(rows.get_level_values(1))
+
+    def take(frame: pd.DataFrame) -> np.ndarray:
+        if not (frame.index.equals(sessions) and frame.columns.equals(symbols)):
+            frame = frame.reindex(index=sessions, columns=symbols)
+        return frame.to_numpy(dtype="float64", na_value=np.nan)[at_i, at_j].astype("float32")
+
+    out = pd.DataFrame({k: take(f.pop(k)) for k in list(f)}, index=rows)
     out.index.names = ["session", "symbol"]
-    out["turn_rank"] = rank_val.stack().reindex(rows).astype("float32").to_numpy()
-    out["spread_bps"] = spread_bps.stack().reindex(rows).astype("float32").to_numpy()
-    out["val20_cr"] = (val20 / 1e7).stack().reindex(rows).astype("float32").to_numpy()
+    out["turn_rank"] = take(rank_val)
+    out["spread_bps"] = take(spread_bps)
+    out["val20_cr"] = take(val20 / 1e7)
     out["sector"] = [sec_of[s] for s in out.index.get_level_values("symbol")]
     m = mkt.reindex(out.index.get_level_values("session")).astype("float32")
     for col in m.columns:
@@ -539,7 +551,7 @@ def build(inputs: Inputs, *, universe: int = 400, live_session: date | None = No
         short = ((o - c) / o * 1e4).where(~(h >= o * (1 + stop)), -stop * 1e4)
         long_ = ((c - o) / o * 1e4).where(~(l <= o * (1 - stop)), -stop * 1e4)
         for name, frame in (("short_bps", short), ("long_bps", long_), ("intra_bps", intra * 1e4)):
-            out[name] = frame.stack().reindex(rows).astype("float32").to_numpy()
+            out[name] = take(frame)
         out = out[out["short_bps"].notna() & out["gap1"].notna()]
     else:
         out = out[out["gap1"].notna()]

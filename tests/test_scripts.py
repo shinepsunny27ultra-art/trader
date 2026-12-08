@@ -324,3 +324,22 @@ def test_health_disk_thresholds_and_rate_limited_phone_alerts(tmp_path):
     assert hc.push_problems(probs, now + timedelta(hours=7), send=send, path=path) == ["champion model loads"]
     assert hc.push_problems(probs, now + timedelta(hours=25), send=send, path=path) == ["disk", "champion model loads"]
     assert len(sent) == 3 and "pre-open" not in "".join(sent)
+
+
+def test_weekly_digest_summarizes_a_week_and_flags_untraded_days():
+    import importlib.util
+    from datetime import date
+    import pandas as pd
+    spec = importlib.util.spec_from_file_location("wd", Path(__file__).resolve().parents[1] / "scripts" / "weekly_digest.py")
+    wd = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(wd)
+    gap = pd.DataFrame({"session": ["2026-11-27", "2026-11-30", "2026-11-30", "2026-12-04"],
+                        "net": [100.0, 5000.0, -1000.0, 2000.0],
+                        "source": ["cloud", "laptop-morning", "laptop-morning", "cloud"]})
+    gold = pd.DataFrame({"session": ["2026-12-01", "2026-12-02"], "rule": ["LENDERS", "NONE"], "net": [300.0, 0.0]})
+    days = [date(2026, 11, 30), date(2026, 12, 1), date(2026, 12, 4)]
+    title, body, rec = wd.summarize(gap, gold, date(2026, 11, 30), date(2026, 12, 4), days)
+    assert rec["net"] == 6000.0 and rec["sessions"] == 2 and rec["up_days"] == 2
+    assert rec["untraded"] == ["2026-12-01"] and rec["gold_net"] == 300.0
+    assert "₹+6,000" in title and "Tue 01  no tradable list" in body and "since 29 Sep: ₹+6,100" in body
+    assert wd.week_of(date(2026, 12, 3)) == (date(2026, 11, 30), date(2026, 12, 4))

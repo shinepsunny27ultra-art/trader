@@ -72,3 +72,18 @@ jobs:
           GIT_COMMITTER_NAME: github-actions[bot]
           GIT_COMMITTER_EMAIL: github-actions[bot]@users.noreply.github.com
         run: python scripts/gold_book.py record --push
+
+      # Once a week, after the week's last session is recorded: a summary to the
+      # phone (sent once; data/gap_reversal/weekly_digest.json on main remembers).
+      - name: Weekly digest (once per week)
+        if: always()
+        continue-on-error: true
+        env:
+          PYTHONPATH: src
+          PYTHONUNBUFFERED: "1"
+          NTFY_TOPIC: ${{ secrets.NTFY_TOPIC }}
+          GIT_AUTHOR_NAME: github-actions[bot]
+          GIT_AUTHOR_EMAIL: github-actions[bot]@users.noreply.github.com
+          GIT_COMMITTER_NAME: github-actions[bot]
+          GIT_COMMITTER_EMAIL: github-actions[bot]@users.noreply.github.com
+        run: python scripts/weekly_digest.py --push
