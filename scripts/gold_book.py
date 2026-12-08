@@ -26,6 +26,7 @@ sys.path.insert(0, str(ROOT / "src"))
 import pandas as pd
 
 from nse_intraday_ai import gold_book as GB
+from nse_intraday_ai.atomic_io import atomic_write_csv
 
 IST = ZoneInfo("Asia/Kolkata")
 STAGES = {"preopen": 1, "open": 2}
@@ -237,7 +238,7 @@ def cmd_record(args) -> None:
         print("nothing new to record")
         return
     GB.OUT.mkdir(parents=True, exist_ok=True)
-    book.sort_values(["session", "symbol"]).to_csv(GB.PAPER, index=False)
+    atomic_write_csv(GB.PAPER, book.sort_values(["session", "symbol"]), index=False)
     total = book["net"].sum()
     for s, rows in recorded:
         traded = [r for r in rows if r["rule"] != "NONE"]

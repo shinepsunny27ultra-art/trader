@@ -136,7 +136,8 @@ def marks_table(sessions, *, fetch: bool = True, log=print) -> pd.DataFrame:
             table = fresh.combine_first(table) if not table.empty else fresh
             table = table[~table.index.duplicated(keep="first")].sort_index()
             OUT.mkdir(parents=True, exist_ok=True)
-            table.rename_axis("session").round(3).to_csv(GOLD_MARKS)
+            from nse_intraday_ai.atomic_io import atomic_write_csv
+            atomic_write_csv(GOLD_MARKS, table.rename_axis("session").round(3))
     return table.reindex(sessions)
 
 
