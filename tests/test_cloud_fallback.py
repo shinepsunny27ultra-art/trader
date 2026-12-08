@@ -384,3 +384,33 @@ def test_list_source_tags_laptop_morning_evening_and_cloud():
     assert gs.list_source({"session": "2026-11-25", "publisher": "laptop",
                            "generated_at": "2026-11-25T08:15:30+05:30",
                            "picks": [{"ranked_by": "rule"}]}) == ("rule", "laptop-morning")
+
+
+def test_laptop_evening_list_stands_aside_only_for_an_identical_cloud_list(tmp_path, monkeypatch):
+    import json
+    gs = _gs()
+    from nse_intraday_ai import ranker as R
+    monkeypatch.setattr(R, "MODELS", tmp_path)
+    (tmp_path / "ranker_x").mkdir()
+    (tmp_path / "ranker_x" / "meta.json").write_text(json.dumps({"trained_through": "2026-12-01"}))
+    (tmp_path / "champion.json").write_text(json.dumps({"directory": "ranker_x"}))
+    now = datetime(2026, 12, 7, 21, 0, tzinfo=IST)
+    target = date(2026, 12, 8)
+    cloud = {"session": "2026-12-08", "publisher": "github-actions", "generated_at": "2026-12-07T20:33:10+05:30",
+             "ranked_by": "ranker", "model": {"trained_through": "2026-12-01"}, "missing_inputs": []}
+    assert "stands" in gs.cloud_evening_twin(target, lambda: cloud, now=now)
+    for change in ({"publisher": "laptop"}, {"model": {"trained_through": "2026-11-16"}},
+                   {"missing_inputs": ["fo_nifty_pcr"]}, {"generated_at": "2026-12-06T20:33:10+05:30"},
+                   {"session": "2026-12-09"}, {"ranked_by": "rule"}):
+        assert gs.cloud_evening_twin(target, lambda: {**cloud, **change}, now=now) is None, change
+    # a morning list is always rebuilt (it needs the overnight closes)
+    assert gs.cloud_evening_twin(target, lambda: cloud, now=datetime(2026, 12, 8, 8, 15, tzinfo=IST)) is None
+    assert gs.cloud_evening_twin(target, lambda: (_ for _ in ()).throw(OSError("offline")), now=now) is None
+
+
+def test_build_log_keeps_timestamped_lines(capsys):
+    gs = _gs()
+    log = gs.BuildLog()
+    log("  NSE equity: 1 new sessions, 0 holidays")
+    assert log.lines and log.lines[0][2] == ":" and log.lines[0].endswith("0 holidays")
+    assert "NSE equity" in capsys.readouterr().out

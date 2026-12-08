@@ -13,6 +13,7 @@ and evidence: src/nse_intraday_ai/gap_reversal.py.
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import sys
 from dataclasses import asdict
@@ -122,16 +123,31 @@ def _band_filter(session: date, picks: list[G.Pick], info: dict, *, fetch: bool)
     return picks
 
 
+class BuildLog:
+    """Prints like `print` and keeps each line with its IST time, so the published
+    list carries how it was built.  GitHub shows run logs only to logged-in users;
+    2026-12-04's cloud build took 41 minutes and nothing said why."""
+
+    def __init__(self) -> None:
+        self.lines: list[str] = []
+
+    def __call__(self, msg: str) -> None:
+        print(msg, flush=True)
+        self.lines.append(f"{datetime.now(IST):%H:%M:%S} {str(msg).strip()}"[:200])
+
+
 def _publish(session: date | None, *, fetch: bool,
              history_days: int = 20) -> tuple[date, date, list[G.Pick], dict]:
     """The NSE-data pipeline (experts + Hedge blend); the Yahoo gap rule if it fails."""
     from nse_intraday_ai import pipeline as P
 
     target = session or G.next_session()
+    log = BuildLog()
     try:
-        prev, picks, info = P.morning(target, CONFIG, fetch=fetch, history_days=history_days)
+        prev, picks, info = P.morning(target, CONFIG, fetch=fetch, history_days=history_days, log=log)
         picks = _band_filter(target, picks, info, fetch=fetch)
         G.with_entry_limits(picks, CONFIG)
+        info["build_log"] = log.lines
         G.save_picks(target, picks, CONFIG, based_on=prev.isoformat(), source="nse", **info)
         return target, prev, picks, info
     except Exception as exc:                                  # noqa: BLE001
@@ -207,6 +223,35 @@ def on_time_list(today: date, now: datetime, *, local=None, remote=None) -> dict
     return None
 
 
+def cloud_evening_twin(target: date, remote, *, now: datetime | None = None) -> str | None:
+    """Why the laptop's evening list would only repeat the cloud's, or None.
+
+    Same session, built this evening by the cloud with the champion the laptop
+    has, every input present: the laptop's list would be the same list, and a
+    second phone message for it is noise.  Mornings always rebuild (overnight closes)."""
+    now = now or datetime.now(IST)
+    if target <= now.date():
+        return None                                           # a morning list: always build
+    try:
+        payload = remote()
+    except Exception:                                         # noqa: BLE001 — offline: build
+        return None
+    if not payload or payload.get("session") != target.isoformat() or payload.get("publisher") != "github-actions":
+        return None
+    if str(payload.get("generated_at", ""))[:10] != now.date().isoformat() or payload.get("missing_inputs"):
+        return None
+    from nse_intraday_ai import ranker as R
+    try:
+        champion = json.loads(R.champion_path().read_text())["directory"]
+        mine = json.loads((R.MODELS / champion / "meta.json").read_text())["trained_through"]
+    except (OSError, KeyError, ValueError):
+        return None
+    if (payload.get("model") or {}).get("trained_through") != mine or payload.get("ranked_by") != "ranker":
+        return None
+    return (f"{target}: the cloud's evening list (built {str(payload['generated_at'])[11:16]}, same model "
+            f"trained through {mine}, all inputs present) stands — not sending the same list twice")
+
+
 def cmd_picks(args) -> None:
     wait_for_clock()
     session = date.fromisoformat(args.date) if args.date else None
@@ -222,6 +267,11 @@ def cmd_picks(args) -> None:
         if in_actions and laptop_already_published(G.read_picks(), today):
             print(f"{today}: the laptop already published today's list — the cloud fallback stands aside")
             return
+        if not in_actions:
+            twin = cloud_evening_twin(G.next_session(), _remote_picks)
+            if twin:
+                print(twin)
+                return
         standing = None if in_actions else on_time_list(today, datetime.now(IST))
         if standing:
             print(f"{today}: the {standing.get('publisher', 'laptop')} list built "
@@ -568,9 +618,13 @@ def cmd_levels(args) -> None:
         return
     session = date.fromisoformat(args.date) if args.date else datetime.now(IST).date()
     in_actions = bool(os.environ.get("GITHUB_ACTIONS"))
-    if in_actions:
-        # The cloud sends stop levels only on mornings the laptop (09:18) did not.
-        remote = _remote_picks() or {}
+    if not args.date:
+        # One message per morning: the cloud sends levels when the laptop (09:18) did
+        # not, and a laptop waking later (2026-12-07: 10:10) must not repeat them.
+        try:
+            remote = _remote_picks() or {}
+        except Exception:                                     # noqa: BLE001 — offline
+            remote = {}
         if remote.get("session") == session.isoformat() and remote.get("levels_at"):
             print(f"{session}: stop levels already on main ({remote['levels_at'][11:16]}) — standing aside")
             return
@@ -887,7 +941,10 @@ def cloud_evening(target: date, now: datetime, *, push_enabled: bool, remote=Non
         from nse_intraday_ai import pipeline as P
 
         def build(t):
-            return P.morning(t, CONFIG, fetch=True, history_days=CLOUD_HISTORY_DAYS)
+            log = BuildLog()
+            prev, picks, info = P.morning(t, CONFIG, fetch=True, history_days=CLOUD_HISTORY_DAYS, log=log)
+            info["build_log"] = log.lines
+            return prev, picks, info
     try:
         prev, picks, info = build(target)
     except Exception as exc:                                  # noqa: BLE001 — DataNotReady etc.
