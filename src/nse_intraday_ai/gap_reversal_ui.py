@@ -330,6 +330,21 @@ def live_panel(payload: dict, session: str) -> None:
                "official open unless your fill differs — your broker's order book is the truth.")
 
 
+def _source_line(payload: dict) -> str:
+    """Who built the list, when, with what — the laptop's or the GitHub cloud's."""
+    who = {"laptop": "the laptop", "github-actions": "the GitHub cloud"}.get(payload.get("publisher"), "the laptop")
+    built = str(payload.get("generated_at", ""))
+    when = f"{built[:10]} {built[11:16]}" if built else "?"
+    ranked = {"ranker": "the trained model", "rule": "the gap rule", "ranker_open": "the 09:09 model"}.get(
+        payload.get("ranked_by") or "", payload.get("ranked_by") or "?")
+    model = (payload.get("model") or {}).get("trained_through")
+    line = f"📡 List from {who}, built {when}, ranked by {ranked}" + (f" (trained through {model})" if model else "")
+    if payload.get("model_error"):
+        line += f" — ⚠ the model did not load: {payload['model_error'][:120]}"
+    return (line + ". Updates: the laptop at 08:15 when it is on; otherwise the cloud publishes the "
+            "evening before and refreshes at 08:00.")
+
+
 def page_today() -> None:
     now = datetime.now(IST)
     st.caption(_phase(now))
@@ -340,6 +355,7 @@ def page_today() -> None:
         return
     session, expected = str(payload.get("session", "?")), expected_session(now)
     state = read_json(str(MODELS / "meta_state.json")) or {}
+    st.caption(_source_line(payload))
     if session != expected.isoformat():
         st.warning(f"**Stale list.** This list is for **{session}**; the next trading session is "
                    f"**{expected:%a %d %b %Y}**. Its list is published at 08:15 IST that morning — "
