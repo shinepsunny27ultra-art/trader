@@ -1,21 +1,36 @@
 {
   "session": "2026-12-08",
-  "stage": "preopen",
-  "generated_at": "2026-12-08T09:00:34+05:30",
+  "stage": "open",
+  "generated_at": "2026-12-08T09:16:02+05:30",
   "gold": {
-    "overnight_pct": 0.19,
-    "trend20_pct": -7.02,
-    "vs_ma50_pct": -4.79,
+    "overnight_pct": 0.15,
+    "trend20_pct": -7.06,
+    "vs_ma50_pct": -4.84,
     "trend": "DOWN"
   },
-  "picks": [],
+  "picks": [
+    {
+      "symbol": "SHANTIGOLD",
+      "side": "SHORT",
+      "rule": "GAP_FADE",
+      "reason": "opened +1.38%, gold explains +0.03%: fade the +1.36% rest",
+      "prev_close": 226.86,
+      "open": 230.0,
+      "atr_pct": 6.34,
+      "stop_pct": 4.76,
+      "quantity": 543,
+      "entry": "09:16-09:20 (MIS market order)",
+      "beta": 0.192,
+      "resid_pct": 1.36
+    }
+  ],
   "universe": [
     {
       "symbol": "BLUESTONE",
       "lender": false,
       "tradable": true,
       "prev_close": 697.1,
-      "gap_pct": null,
+      "gap_pct": 0.0,
       "beta": 0.155,
       "turnover_cr": 36.5
     },
@@ -24,7 +39,7 @@
       "lender": false,
       "tradable": false,
       "prev_close": 285.0,
-      "gap_pct": null,
+      "gap_pct": 0.0,
       "beta": 0.303,
       "turnover_cr": 9.7
     },
@@ -33,7 +48,7 @@
       "lender": true,
       "tradable": true,
       "prev_close": 540.75,
-      "gap_pct": null,
+      "gap_pct": 0.79,
       "beta": 0.282,
       "turnover_cr": 507.3
     },
@@ -42,7 +57,7 @@
       "lender": false,
       "tradable": true,
       "prev_close": 689.0,
-      "gap_pct": null,
+      "gap_pct": 0.38,
       "beta": 0.229,
       "turnover_cr": 1257.7
     },
@@ -51,7 +66,7 @@
       "lender": true,
       "tradable": true,
       "prev_close": 268.85,
-      "gap_pct": null,
+      "gap_pct": 0.6,
       "beta": 0.413,
       "turnover_cr": 271.8
     },
@@ -60,7 +75,7 @@
       "lender": false,
       "tradable": false,
       "prev_close": 13.01,
-      "gap_pct": null,
+      "gap_pct": -0.31,
       "beta": 0.12,
       "turnover_cr": 18.8
     },
@@ -69,7 +84,7 @@
       "lender": true,
       "tradable": true,
       "prev_close": 2548.4,
-      "gap_pct": null,
+      "gap_pct": 0.26,
       "beta": 0.51,
       "turnover_cr": 312.8
     },
@@ -78,7 +93,7 @@
       "lender": false,
       "tradable": false,
       "prev_close": 15.66,
-      "gap_pct": null,
+      "gap_pct": 1.53,
       "beta": 0.185,
       "turnover_cr": 447.6
     },
@@ -87,7 +102,7 @@
       "lender": false,
       "tradable": true,
       "prev_close": 580.6,
-      "gap_pct": null,
+      "gap_pct": 0.5,
       "beta": 0.202,
       "turnover_cr": 22.7
     },
@@ -105,7 +120,7 @@
       "lender": false,
       "tradable": true,
       "prev_close": 299.75,
-      "gap_pct": null,
+      "gap_pct": 0.12,
       "beta": 0.251,
       "turnover_cr": 51.8
     },
@@ -114,7 +129,7 @@
       "lender": false,
       "tradable": true,
       "prev_close": 226.86,
-      "gap_pct": null,
+      "gap_pct": 1.38,
       "beta": 0.192,
       "turnover_cr": 24.4
     },
@@ -123,7 +138,7 @@
       "lender": false,
       "tradable": true,
       "prev_close": 921.8,
-      "gap_pct": null,
+      "gap_pct": 0.0,
       "beta": 0.151,
       "turnover_cr": 116.2
     },
@@ -141,7 +156,7 @@
       "lender": false,
       "tradable": true,
       "prev_close": 3654.1,
-      "gap_pct": null,
+      "gap_pct": -0.25,
       "beta": 0.184,
       "turnover_cr": 32.5
     },
@@ -150,7 +165,7 @@
       "lender": false,
       "tradable": true,
       "prev_close": 4668.4,
-      "gap_pct": null,
+      "gap_pct": -0.01,
       "beta": 0.154,
       "turnover_cr": 585.3
     },
@@ -159,7 +174,7 @@
       "lender": false,
       "tradable": false,
       "prev_close": 147.94,
-      "gap_pct": null,
+      "gap_pct": 0.38,
       "beta": 0.271,
       "turnover_cr": 5.0
     }
@@ -171,9 +186,10 @@
     "stop_atr": 0.75,
     "capital_per_name": 125000.0
   },
-  "opens_from": null,
+  "opens_from": "pre-open auction (NSE)",
   "publisher": "github-actions",
   "published": {
-    "preopen": "2026-12-08T09:00:30+05:30"
+    "preopen": "2026-12-08T09:00:30+05:30",
+    "open": "2026-12-08T09:16:00+05:30"
   }
 }
