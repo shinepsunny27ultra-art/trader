@@ -1,6 +1,6 @@
 {
   "session": "2026-12-09",
-  "generated_at": "2026-12-09T07:41:02+05:30",
+  "generated_at": "2026-12-09T08:15:54+05:30",
   "publisher": "laptop",
   "config": {
     "universe_size": 300,
@@ -33,7 +33,7 @@
       "reserve": false,
       "entry": null,
       "stop_price": null,
-      "score": 68.424263,
+      "score": 61.602194,
       "ranked_by": "ranker",
       "limit_price": null,
       "stop_pct": 6.011
@@ -90,7 +90,7 @@
       "reserve": false,
       "entry": null,
       "stop_price": null,
-      "score": 45.490681,
+      "score": 45.828206,
       "ranked_by": "ranker",
       "limit_price": null,
       "stop_pct": 5.512
@@ -128,7 +128,7 @@
       "reserve": false,
       "entry": null,
       "stop_price": null,
-      "score": 43.059091,
+      "score": 37.57418,
       "ranked_by": "ranker",
       "limit_price": null,
       "stop_pct": 3.554
@@ -242,7 +242,7 @@
       "reserve": true,
       "entry": null,
       "stop_price": null,
-      "score": 28.938864,
+      "score": 29.698647,
       "ranked_by": "ranker",
       "limit_price": null,
       "stop_pct": 4.605
@@ -376,14 +376,13 @@
   "missing_inputs": [],
   "model_error": null,
   "build_log": [
-    "07:40:24 NSE equity: 1 new sessions, 0 holidays",
-    "07:40:25 NSE F&O:    1 new sessions, 0 holidays",
-    "07:40:26 NSE crowding/short-sales: 1 new sessions, 0 holidays",
-    "07:40:28 global/market series: 29/29",
-    "07:40:33 NSE corporate events: {'board_meetings': 126, 'results': 0, 'integrated': 6, 'announcements': 2680}",
-    "07:40:49 learned 2026-12-08: rule +30.6bps, ranker +93.6bps | book +93.6 | weights ranker 0.81, rule 0.19",
-    "07:41:02 market outlook: -15 bps open->close (rally predicted: half size)"
+    "08:15:27 NSE equity: 0 new sessions, 0 holidays",
+    "08:15:27 NSE F&O:    0 new sessions, 0 holidays",
+    "08:15:27 NSE crowding/short-sales: 0 new sessions, 0 holidays",
+    "08:15:29 global/market series: 29/29",
+    "08:15:36 NSE corporate events: {'board_meetings': 126, 'results': 0, 'integrated': 6, 'announcements': 2680}",
+    "08:15:54 market outlook: -15 bps open->close (rally predicted: half size)"
   ],
-  "published_at": "2026-12-09T07:41:02+05:30",
+  "published_at": "2026-12-09T08:15:54+05:30",
   "late": false
 }
