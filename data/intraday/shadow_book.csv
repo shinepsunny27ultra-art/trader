@@ -2773,3 +2773,37 @@ session,strategy,symbol,side,bar,entry,stop,target,reason,time,status,exit,exit_
 2026-12-04,vol_breakout,TATACHEM,1,66,705.5,694.39,726.34,new session high on 2.7x volume,14:45,CLOSED,711.0,72,78.0,64.7
 2026-12-04,vol_breakout,SUMICHEM,1,66,361.55,357.67,368.82,new session high on 1.6x volume,14:45,STOP,357.67,70,-107.3,-120.6
 2026-12-04,vol_breakout,ECLERX,1,67,1584.5,1562.17,1626.38,new session high on 1.5x volume,14:50,CLOSED,1585.0,72,3.2,-10.1
+2026-12-08,orb60,ANTHEM,1,14,1032.1,1009.1,,first-hour volume 42.9x normal,10:25,STOP,1009.1,67,-222.8,-236.1
+2026-12-08,orb60,BEML,1,13,2603.8,2483.1,,first-hour volume 8.0x normal,10:20,STOP,2483.1,50,-463.6,-476.9
+2026-12-08,gap_fade,BHARATFORG,-1,1,1946.9,1970.97,1842.0,gap +2.7 ATR,09:20,STOP,1970.97,3,-123.6,-136.9
+2026-12-08,gap_fade,ANTHEM,1,1,1012.1,995.84,1101.6,gap -2.7 ATR,09:20,CLOSED,1019.8,72,76.1,62.8
+2026-12-08,gap_fade,DATAPATTNS,-1,1,4829.0,4900.54,4390.0,gap +2.3 ATR,09:20,STOP,4900.54,3,-148.1,-161.4
+2026-12-08,gap_fade,ADANIPOWER,1,1,191.68,188.84,197.76,gap -1.9 ATR,09:20,STOP,188.84,11,-148.2,-161.5
+2026-12-08,gap_fade,BEL,1,1,408.15,403.9,420.9,gap -1.3 ATR,09:20,STOP,403.9,3,-104.1,-117.4
+2026-12-08,gap_fade,BEML,-1,1,2506.5,2554.09,2435.4,gap +1.3 ATR,09:20,STOP,2554.09,10,-189.9,-203.2
+2026-12-08,vol_breakout,BHARATFORG,1,12,2008.6,1989.35,2044.7,⭐ high-conviction new session high on 17.6x volume,10:15,STOP,1989.35,37,-95.8,-109.1
+2026-12-08,vol_breakout,HSCL,1,12,585.95,579.67,597.73,⭐ high-conviction new session high on 5.0x volume,10:15,TARGET,597.73,13,201.0,187.7
+2026-12-08,vol_breakout,BEML,1,13,2603.8,2565.73,2675.18,⭐ high-conviction new session high on 8.1x volume,10:20,STOP,2565.73,14,-146.2,-159.5
+2026-12-08,vol_breakout,FORTIS,-1,13,886.0,895.83,867.56,⭐ high-conviction new session low on 7.2x volume,10:20,CLOSED,885.3,72,7.9,-5.4
+2026-12-08,vol_breakout,ANTHEM,1,14,1032.1,1019.09,1056.49,⭐ high-conviction new session high on 40.8x volume,10:25,STOP,1019.09,56,-126.1,-139.4
+2026-12-08,vol_breakout,INDIAMART,1,15,1553.5,1541.09,1576.76,new session high on 2.7x volume,10:30,STOP,1541.09,18,-79.9,-93.2
+2026-12-08,vol_breakout,NUVAMA,-1,16,1738.0,1763.45,1690.28,new session low on 2.3x volume,10:35,STOP,1763.45,40,-146.4,-159.7
+2026-12-08,vol_breakout,WOCKPHARMA,1,17,2444.8,2402.74,2523.66,new session high on 2.6x volume,10:40,STOP,2402.74,67,-172.0,-185.3
+2026-12-08,vol_breakout,SRF,1,18,2706.3,2684.46,2747.25,⭐ high-conviction new session high on 5.7x volume,10:45,TARGET,2747.25,20,151.3,138.0
+2026-12-08,vol_breakout,FLUOROCHEM,-1,19,5445.1,5515.52,5313.06,⭐ high-conviction new session low on 8.2x volume,10:50,STOP,5515.52,25,-129.3,-142.6
+2026-12-08,vol_breakout,PCBL,1,20,279.85,276.54,286.06,new session high on 2.2x volume,10:55,TARGET,286.06,50,221.9,208.6
+2026-12-08,vol_breakout,CLEAN,1,21,687.0,680.21,699.73,⭐ high-conviction new session high on 3.0x volume,11:00,STOP,680.21,55,-98.8,-112.1
+2026-12-08,vol_breakout,LTM,1,23,4554.5,4499.75,4657.15,new session high on 2.0x volume,11:10,STOP,4499.75,58,-120.2,-133.5
+2026-12-08,vol_breakout,MAHABANK,1,23,102.06,100.69,104.63,new session high on 1.7x volume,11:10,STOP,100.69,34,-134.2,-147.5
+2026-12-08,vol_breakout,STARHEALTH,1,25,619.9,612.81,633.19,⭐ high-conviction new session high on 3.5x volume,11:20,TARGET,633.19,32,214.4,201.1
+2026-12-08,vol_breakout,CARTRADE,-1,26,2506.0,2541.48,2439.47,new session low on 2.1x volume,11:25,STOP,2541.48,52,-141.6,-154.9
+2026-12-08,vol_breakout,TENNIND,1,27,468.0,461.91,479.42,new session high on 2.6x volume,11:30,STOP,461.91,38,-130.1,-143.4
+2026-12-08,vol_breakout,RRKABEL,1,27,1752.1,1729.65,1794.2,new session high on 1.8x volume,11:30,TARGET,1794.2,35,240.3,227.0
+2026-12-08,vol_breakout,ADANIPOWER,-1,28,182.65,184.92,178.39,⭐ high-conviction new session low on 31.4x volume,11:35,STOP,184.92,28,-124.3,-137.6
+2026-12-08,vol_breakout,SIGNATURE,1,28,907.85,893.63,934.5,new session high on 1.8x volume,11:35,STOP,893.63,32,-156.6,-169.9
+2026-12-08,vol_breakout,BAJAJHFL,-1,29,78.1,78.62,77.13,new session low on 1.7x volume,11:40,STOP,78.62,59,-66.6,-79.9
+2026-12-08,vol_breakout,JMFINANCIL,-1,32,107.4,108.45,105.44,new session low on 1.7x volume,11:55,STOP,108.45,57,-97.8,-111.1
+2026-12-08,vol_breakout,KEI,1,34,3974.7,3921.75,4073.97,new session high on 2.1x volume,12:05,STOP,3921.75,46,-133.2,-146.5
+2026-12-08,vol_breakout,BEL,1,38,410.4,407.0,416.77,⭐ high-conviction new session high on 3.8x volume,12:25,STOP,407.0,61,-82.8,-96.1
+2026-12-08,vol_breakout,BBOX,1,49,1069.7,1049.47,1107.63,new session high on 3.0x volume,13:20,TARGET,1107.63,51,354.6,341.3
+2026-12-08,vol_breakout,PTCIL,-1,58,26085.0,26395.57,25502.68,new session low on 1.7x volume,14:05,TARGET,25502.68,59,223.2,209.9
