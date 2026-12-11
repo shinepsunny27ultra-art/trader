@@ -1,0 +1,222 @@
+{
+  "session": "2026-12-11",
+  "stage": "preopen",
+  "generated_at": "2026-12-11T09:00:35+05:30",
+  "gold": {
+    "overnight_pct": -2.95,
+    "trend20_pct": -7.43,
+    "vs_ma50_pct": -7.49,
+    "trend": "DOWN"
+  },
+  "picks": [
+    {
+      "symbol": "IIFL",
+      "side": "SHORT",
+      "rule": "LENDERS",
+      "reason": "gold -2.95% overnight: lenders follow gold",
+      "prev_close": 533.65,
+      "open": null,
+      "atr_pct": 3.79,
+      "stop_pct": 2.84,
+      "quantity": 234,
+      "entry": "pre-open 09:01-09:07 (MIS market order; fills at the open)",
+      "beta": null,
+      "resid_pct": null
+    },
+    {
+      "symbol": "MANAPPURAM",
+      "side": "SHORT",
+      "rule": "LENDERS",
+      "reason": "gold -2.95% overnight: lenders follow gold",
+      "prev_close": 265.5,
+      "open": null,
+      "atr_pct": 3.7,
+      "stop_pct": 2.78,
+      "quantity": 470,
+      "entry": "pre-open 09:01-09:07 (MIS market order; fills at the open)",
+      "beta": null,
+      "resid_pct": null
+    },
+    {
+      "symbol": "MUTHOOTFIN",
+      "side": "SHORT",
+      "rule": "LENDERS",
+      "reason": "gold -2.95% overnight: lenders follow gold",
+      "prev_close": 2567.3,
+      "open": null,
+      "atr_pct": 3.16,
+      "stop_pct": 2.37,
+      "quantity": 48,
+      "entry": "pre-open 09:01-09:07 (MIS market order; fills at the open)",
+      "beta": null,
+      "resid_pct": null
+    }
+  ],
+  "universe": [
+    {
+      "symbol": "BLUESTONE",
+      "lender": false,
+      "tradable": true,
+      "prev_close": 695.35,
+      "gap_pct": null,
+      "beta": 0.157,
+      "turnover_cr": 32.9
+    },
+    {
+      "symbol": "GOLDIAM",
+      "lender": false,
+      "tradable": false,
+      "prev_close": 282.55,
+      "gap_pct": null,
+      "beta": 0.302,
+      "turnover_cr": 7.9
+    },
+    {
+      "symbol": "IIFL",
+      "lender": true,
+      "tradable": true,
+      "prev_close": 533.65,
+      "gap_pct": null,
+      "beta": 0.283,
+      "turnover_cr": 410.3
+    },
+    {
+      "symbol": "KALYANKJIL",
+      "lender": false,
+      "tradable": true,
+      "prev_close": 710.6,
+      "gap_pct": null,
+      "beta": 0.23,
+      "turnover_cr": 1030.4
+    },
+    {
+      "symbol": "MANAPPURAM",
+      "lender": true,
+      "tradable": true,
+      "prev_close": 265.5,
+      "gap_pct": null,
+      "beta": 0.414,
+      "turnover_cr": 275.2
+    },
+    {
+      "symbol": "MOTISONS",
+      "lender": false,
+      "tradable": false,
+      "prev_close": 12.62,
+      "gap_pct": null,
+      "beta": 0.119,
+      "turnover_cr": 11.6
+    },
+    {
+      "symbol": "MUTHOOTFIN",
+      "lender": true,
+      "tradable": true,
+      "prev_close": 2567.3,
+      "gap_pct": null,
+      "beta": 0.51,
+      "turnover_cr": 310.1
+    },
+    {
+      "symbol": "PCJEWELLER",
+      "lender": false,
+      "tradable": false,
+      "prev_close": 15.03,
+      "gap_pct": null,
+      "beta": 0.185,
+      "turnover_cr": 456.1
+    },
+    {
+      "symbol": "PNGJL",
+      "lender": false,
+      "tradable": true,
+      "prev_close": 594.5,
+      "gap_pct": null,
+      "beta": 0.204,
+      "turnover_cr": 18.0
+    },
+    {
+      "symbol": "RAJESHEXPO",
+      "lender": false,
+      "tradable": false,
+      "prev_close": null,
+      "gap_pct": null,
+      "beta": null,
+      "turnover_cr": null
+    },
+    {
+      "symbol": "SENCO",
+      "lender": false,
+      "tradable": true,
+      "prev_close": 295.55,
+      "gap_pct": null,
+      "beta": 0.253,
+      "turnover_cr": 49.1
+    },
+    {
+      "symbol": "SHANTIGOLD",
+      "lender": false,
+      "tradable": true,
+      "prev_close": 219.85,
+      "gap_pct": null,
+      "beta": 0.195,
+      "turnover_cr": 22.8
+    },
+    {
+      "symbol": "SKYGOLD",
+      "lender": false,
+      "tradable": true,
+      "prev_close": 921.85,
+      "gap_pct": null,
+      "beta": 0.15,
+      "turnover_cr": 114.9
+    },
+    {
+      "symbol": "TBZ",
+      "lender": false,
+      "tradable": false,
+      "prev_close": 541.85,
+      "gap_pct": null,
+      "beta": 0.205,
+      "turnover_cr": 5.2
+    },
+    {
+      "symbol": "THANGAMAYL",
+      "lender": false,
+      "tradable": true,
+      "prev_close": 3656.6,
+      "gap_pct": null,
+      "beta": 0.18,
+      "turnover_cr": 31.0
+    },
+    {
+      "symbol": "TITAN",
+      "lender": false,
+      "tradable": true,
+      "prev_close": 4813.7,
+      "gap_pct": null,
+      "beta": 0.155,
+      "turnover_cr": 530.8
+    },
+    {
+      "symbol": "VAIBHAVGBL",
+      "lender": false,
+      "tradable": false,
+      "prev_close": 149.06,
+      "gap_pct": null,
+      "beta": 0.27,
+      "turnover_cr": 5.7
+    }
+  ],
+  "rules": {
+    "gold_move_pct": 0.5,
+    "resid_min_pct": 1.0,
+    "max_names": 3,
+    "stop_atr": 0.75,
+    "capital_per_name": 125000.0
+  },
+  "opens_from": null,
+  "publisher": "github-actions",
+  "published": {
+    "preopen": "2026-12-11T09:00:30+05:30"
+  }
+}
