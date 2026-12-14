@@ -4,7 +4,9 @@ name: NSE paper result (cloud)
 #
 # The laptop records the day's paper result at 15:40 IST.  On days it is off,
 # this run books the list that went out that morning (laptop, evening or cloud
-# fallback) from Yahoo's 5-minute bars, pushes the result to the phone and
+# fallback) from Yahoo's 5-minute bars, entered at NSE's official open (the day's
+# bhavcopy is fetched if missing; trades booked at the first 5-minute bar are
+# re-priced once it is out), pushes the result to the phone and
 # commits data/gap_reversal/paper_book.csv to main, so the Streamlit Cloud
 # dashboard shows it.  It stands aside for any session main already has, and
 # the laptop adopts the cloud's sessions instead of re-recording them.

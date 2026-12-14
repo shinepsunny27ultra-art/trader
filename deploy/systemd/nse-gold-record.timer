@@ -3,6 +3,7 @@ Description=Gold book paper record, weekdays after the close
 
 [Timer]
 OnCalendar=Mon..Fri *-*-* 15:45:00
+OnCalendar=Mon..Fri *-*-* 19:20:00
 Persistent=true
 
 [Install]

@@ -3,6 +3,8 @@ Description=Gap-reversal paper record, weekdays after the close
 
 [Timer]
 OnCalendar=Mon..Fri *-*-* 15:40:00
+# again after NSE's bhavcopy (~18:00): re-prices entries booked at the first 5-minute bar
+OnCalendar=Mon..Fri *-*-* 19:15:00
 Persistent=true
 
 [Install]
