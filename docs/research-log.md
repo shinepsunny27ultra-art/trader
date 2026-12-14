@@ -14,6 +14,29 @@ git checkout fa1b3e2 -- scripts/<name>.py # restore one
 
 Newest first.
 
+## 2026-12-14 — the paper book was understated by ₹28k: entries at the first 5-minute bar
+
+**Finding.** Splitting the live gap (paper +11 bps/day vs the model's own grade +50) into parts:
+13 days had traded the gap rule's list (the old cloud fallback), and on the model's lists the paper
+book trailed the backtest label by −8.2 bps/trade (t −2.6, 326 trades). Costs were not it (13.3 bps
+real vs 13). The entry was: 55% of trades were booked at Yahoo's first 5-minute price, because the
+15:40 laptop record and every cloud record ran without NSE's bhavcopy (out ~18:00). That price averaged
+−7.5 bps for a short against the official open a pre-open market order fills at, with a wide spread
+(QUICKHEAL 11 Dec: 220.00 vs 224.65), and since the stop is set from the entry, some trades were stopped
+out that were not. Exit timing was not it: the 2026-10 hourly study already showed 15:15 ≥ the close.
+
+**Fix.** Every row records `entry_source` (auction / official / first-bar); first-bar days are
+re-priced from the official open once it exists (re-simulated on the same 5-minute bars); the record
+fetches the day's bhavcopy itself; the laptop also records at 19:15. Re-priced trades: paper − label
+**−0.1 bps (t −0.04)** — the paper book now books the tested trade. Forward record 2026-09-29 → 12-11:
+**+₹77,006** over 44 sessions (was shown as +₹48,946). Gold book: lender trades likewise, +₹732.
+
+**Also 2026-12-14:** a late laptop list (Thu 10 Dec 09:50, Wi-Fi not yet back so it could not see the
+cloud's 08:20 list) replaced the on-time list in the app and later got the day dropped from the record —
+no list for today is built after 09:08 any more, and the recorder trusts the on-time list on main. The
+retrain runs only on mains power and outside market hours (the battery, at 60% of its design capacity,
+ran flat twice on 9 Dec).
+
 ## 2026-12-08 — a power loss and its causes; leaner retrain; weekly digest; new champion
 
 **The crash was self-inflicted.** At 14:54 the laptop froze and lost power. A background measurement
