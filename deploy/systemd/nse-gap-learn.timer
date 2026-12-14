@@ -1,8 +1,8 @@
 [Unit]
-Description=Model review: Saturdays, or any evening the drift alarm is up
+Description=Model review check every 2 hours: retrains when due (Saturdays, 7+ days, drift alarm) on mains power outside market hours
 
 [Timer]
-OnCalendar=*-*-* 19:00:00
+OnCalendar=*-*-* 00/2:10:00
 Persistent=true
 
 [Install]

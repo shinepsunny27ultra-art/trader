@@ -79,6 +79,58 @@ def grade_before_retrain() -> None:
         state.save()
 
 
+def retrain_reasons(today: date, last_review: date | None, alarm: bool) -> list[str]:
+    """Why a retrain is due now; empty if it is not.  At most one review a day:
+    the timer checks every 2 hours (2026-12-14), so a Saturday or a drift alarm
+    must not retrain again once today's review is done."""
+    if last_review is None:
+        return ["never reviewed"]
+    reasons = []
+    if today.weekday() == 5 and last_review < today:
+        reasons.append("weekly schedule")
+    # A Saturday the laptop was off must not skip the week: by 2026-10-27 the
+    # champion was 11 days old because no Saturday 19:00 had found it on.
+    if (today - last_review).days >= 7:
+        reasons.append(f"last review {(today - last_review).days} days ago")
+    if alarm and last_review < today:
+        reasons.append("drift alarm")
+    return reasons
+
+
+def on_ac_power() -> bool:
+    """True on mains power, or on a machine with no battery."""
+    supplies = Path("/sys/class/power_supply")
+    kinds = {}
+    for dev in supplies.glob("*"):
+        try:
+            kinds[dev] = (dev / "type").read_text().strip()
+        except OSError:
+            continue
+    for dev, kind in kinds.items():
+        if kind == "Mains":
+            try:
+                if (dev / "online").read_text().strip() == "1":
+                    return True
+            except OSError:
+                continue
+    return "Battery" not in kinds.values()
+
+
+def defer_reason(now, on_ac: bool) -> str | None:
+    """Why a due retrain should wait, or None.
+
+    2026-12-09: the worn battery (60% of design capacity) ran flat twice; a
+    10 GB, 25-minute retrain on battery drains it fastest and is the job most
+    likely to be mid-write when the power dies.  And not during market hours,
+    when the lists, stop levels and intraday scan need the machine."""
+    if not on_ac:
+        return "the laptop is on battery (waiting for the charger)"
+    from nse_intraday_ai.nse_calendar import is_trading_day
+    if is_trading_day(now.date()) and "08:00" <= now.strftime("%H:%M") < "15:45":
+        return "the market is open (after the close)"
+    return None
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
@@ -90,28 +142,22 @@ def main() -> None:
     args = parser.parse_args()
 
     if args.if_needed:
+        import json
+        from datetime import datetime
+
         from nse_intraday_ai import meta as M
         from nse_intraday_ai import ranker as R
 
-        reasons = []
-        if date.today().weekday() == 5:
-            reasons.append("weekly schedule")
-        # A Saturday the laptop was off must not skip the week: by 2026-10-27 the
-        # champion was 11 days old because no Saturday 19:00 had found it on.
         review = R.MODELS / "weekly_report.json"
-        if review.exists():
-            import json
-            from datetime import datetime
-
-            age = (date.today() - datetime.fromisoformat(json.loads(review.read_text())["at"]).date()).days
-            if age >= 7:
-                reasons.append(f"last review {age} days ago")
-        if M.MetaState.load().alarm:
-            reasons.append("drift alarm")
-        if not (R.MODELS / "weekly_report.json").exists():
-            reasons.append("never reviewed")
+        last = (datetime.fromisoformat(json.loads(review.read_text())["at"]).date()
+                if review.exists() else None)
+        reasons = retrain_reasons(date.today(), last, M.MetaState.load().alarm)
         if not reasons:
-            print("no retrain needed today")
+            print("no retrain needed now")
+            return
+        held = defer_reason(datetime.now(), on_ac_power())
+        if held:
+            print(f"retrain due ({', '.join(reasons)}) but {held} — the timer checks again in 2 hours")
             return
         print("retraining: " + ", ".join(reasons))
 

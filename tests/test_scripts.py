@@ -377,3 +377,24 @@ def test_health_finds_paper_book_sessions_missing_on_main(tmp_path, monkeypatch)
     assert hc.paper_book_behind(same) is None
     offline = SimpleNamespace(read_remote=lambda path, timeout=20: (_ for _ in ()).throw(OSError()))
     assert hc.paper_book_behind(offline) is None
+
+
+def test_retrain_waits_for_mains_power_and_the_close_and_runs_once_a_day(monkeypatch):
+    import importlib.util
+    from datetime import date, datetime
+    spec = importlib.util.spec_from_file_location("learn", Path(__file__).resolve().parents[1] / "scripts" / "learn.py")
+    ln = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(ln)
+    from nse_intraday_ai import nse_calendar
+    monkeypatch.setattr(nse_calendar, "holidays", lambda refresh=False: set())
+    sat, mon = date(2026, 12, 12), date(2026, 12, 14)
+    assert ln.retrain_reasons(sat, date(2026, 12, 7), False) == ["weekly schedule"]
+    assert ln.retrain_reasons(sat, sat, False) == []                       # already reviewed today
+    assert ln.retrain_reasons(mon, date(2026, 12, 7), False) == ["last review 7 days ago"]
+    assert ln.retrain_reasons(mon, date(2026, 12, 12), True) == ["drift alarm"]
+    assert ln.retrain_reasons(mon, mon, True) == []                        # at most one review a day
+    assert ln.retrain_reasons(mon, None, False) == ["never reviewed"]
+    assert "battery" in ln.defer_reason(datetime(2026, 12, 12, 19, 0), on_ac=False)
+    assert "market" in ln.defer_reason(datetime(2026, 12, 14, 10, 0), on_ac=True)   # Monday 10:00
+    assert ln.defer_reason(datetime(2026, 12, 14, 19, 0), on_ac=True) is None
+    assert ln.defer_reason(datetime(2026, 12, 12, 10, 0), on_ac=True) is None      # Saturday morning
