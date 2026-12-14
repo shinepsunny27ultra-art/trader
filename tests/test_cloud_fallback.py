@@ -414,3 +414,43 @@ def test_build_log_keeps_timestamped_lines(capsys):
     log("  NSE equity: 1 new sessions, 0 holidays")
     assert log.lines and log.lines[0][2] == ":" and log.lines[0].endswith("0 holidays")
     assert "NSE equity" in capsys.readouterr().out
+
+
+def test_no_list_for_today_is_built_after_the_entry_cutoff(monkeypatch):
+    # 2026-12-10: the laptop woke at 09:50 and replaced the cloud's 08:20 list with a LATE one.
+    gs = _gs()
+    from nse_intraday_ai import nse_calendar
+    monkeypatch.setattr(nse_calendar, "holidays", lambda refresh=False: set())
+    assert gs.too_late_to_build(datetime(2026, 12, 10, 9, 50, tzinfo=IST))         # Thu 10 Dec
+    assert not gs.too_late_to_build(datetime(2026, 12, 10, 8, 15, tzinfo=IST))     # the 08:15 list
+    assert not gs.too_late_to_build(datetime(2026, 12, 10, 21, 0, tzinfo=IST))     # tomorrow's evening list
+    assert not gs.too_late_to_build(datetime(2026, 12, 12, 10, 0, tzinfo=IST))     # Saturday: Monday's list
+
+
+def test_record_keeps_a_day_whose_on_time_list_is_on_main(tmp_path, monkeypatch):
+    # The local copy is a late rebuild; main has the cloud's on-time list, which was traded.
+    import json
+    import pandas as pd
+    gs = _gs()
+    G = gs.G
+    monkeypatch.setattr(G, "OUT_DIR", tmp_path)
+    monkeypatch.setattr(G, "PICKS_PATH", tmp_path / "picks.json")
+    monkeypatch.setattr(gs, "PAPER", tmp_path / "paper_book.csv")
+    monkeypatch.setattr(gs, "OUT", tmp_path)
+    late = {"session": "2026-12-10", "publisher": "laptop", "generated_at": "2026-12-10T09:50:51+05:30",
+            "published_at": "2026-12-10T09:50:51+05:30", "late": True, "picks": []}
+    on_time = {"session": "2026-12-10", "publisher": "github-actions", "generated_at": "2026-12-10T08:00:43+05:30",
+               "picks": []}
+    dated = G.dated_picks_path(date(2026, 12, 10))
+    dated.parent.mkdir(parents=True, exist_ok=True)
+    dated.write_text(json.dumps(late))
+    pd.DataFrame({"session": ["2026-12-10"], "symbol": ["X.NS"], "net": [5.0]}).to_csv(gs.PAPER, index=False)
+    monkeypatch.setattr(gs, "remote_dated_payload", lambda s: on_time)
+    monkeypatch.setattr(gs, "_remote_book", lambda: None)
+    monkeypatch.setattr(gs, "wait_for_clock", lambda: None)
+    monkeypatch.setattr(gs, "last_completed_session", lambda now: date(2026, 12, 10))
+    monkeypatch.setattr(gs, "_sync", lambda msg: None)
+    from types import SimpleNamespace
+    gs.cmd_record(SimpleNamespace(date=None, no_fetch=True, push=False))
+    assert "2026-12-10" in set(pd.read_csv(gs.PAPER)["session"])             # not dropped
+    assert json.loads(dated.read_text())["publisher"] == "github-actions"     # local copy now agrees
