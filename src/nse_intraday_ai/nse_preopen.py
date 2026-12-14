@@ -166,5 +166,24 @@ def archived_opens(day: date) -> dict[str, float]:
     return dict(zip(eq["symbol"], eq["iep"].astype(float)))
 
 
+def official_opens_with_source(day: date) -> tuple[dict[str, float], str | None]:
+    """symbol -> `day`'s official open, and where it came from: the archived auction
+    ("auction"), else NSE's bhavcopy ("official", published ~18:00), else ({}, None) —
+    then callers fall back to the first 5-minute bar, ~7.5 bps worse for a short."""
+    opens = archived_opens(day)
+    if opens:
+        return opens, "auction"
+    try:
+        from nse_intraday_ai import nse_bhav
+
+        bhav = nse_bhav.load(day, day)
+    except Exception:                                         # noqa: BLE001 — optional input
+        return {}, None
+    if bhav.empty:
+        return {}, None
+    eq = bhav[(bhav["series"] == "EQ") & (bhav["open"] > 0)]
+    return dict(zip(eq["symbol"], eq["open"].astype(float))), "official"
+
+
 def archived_sessions() -> int:
     return len(list(ARCHIVE_DIR.glob("*/preopen_*.parquet")))

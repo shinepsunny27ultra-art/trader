@@ -731,24 +731,28 @@ class IncompleteSession(RuntimeError):
 def official_opens(session: date) -> dict[str, float]:
     """symbol -> the session's official open: the archived pre-open auction, else NSE's
     bhavcopy (published ~18:00), else {} (the first 5-minute bar's open is used)."""
-    from nse_intraday_ai.nse_preopen import archived_opens
-
-    opens = archived_opens(session)
-    if opens:
-        return opens
-    try:
-        from nse_intraday_ai import nse_bhav
-
-        bhav = nse_bhav.load(session, session)
-    except Exception:                                         # noqa: BLE001 — optional input
-        return {}
-    if bhav.empty:
-        return {}
-    eq = bhav[(bhav["series"] == "EQ") & (bhav["open"] > 0)]
-    return dict(zip(eq["symbol"], eq["open"].astype(float)))
+    return official_opens_with_source(session)[0]
 
 
-def record_session(session: date, *, fetch: bool, now: datetime | None = None) -> list[G.Trade]:
+def official_opens_with_source(session: date) -> tuple[dict[str, float], str | None]:
+    """(official opens, "auction" | "official" | None) — None until NSE publishes the day.
+
+    If the day's bhavcopy is not on disk yet (a fresh runner, or a record run before
+    the morning refresh fetched it), try to download it once."""
+    from nse_intraday_ai.nse_preopen import official_opens_with_source as opens_with_source
+    opens, kind = opens_with_source(session)
+    if kind is None:
+        try:
+            from nse_intraday_ai import nse_bhav
+            nse_bhav.backfill(session, session, workers=1, log=lambda *a: None)
+            opens, kind = opens_with_source(session)
+        except Exception:                                     # noqa: BLE001 — not published yet / offline
+            pass
+    return opens, kind
+
+
+def record_session(session: date, *, fetch: bool, now: datetime | None = None,
+                   sources: dict[str, str] | None = None) -> list[G.Trade]:
     """Paper-trade one session exactly as the backtest does; [] if no bars.
 
     Raises IncompleteSession if most picks' bars end before the 15:15 square-off
@@ -764,15 +768,17 @@ def record_session(session: date, *, fetch: bool, now: datetime | None = None) -
     symbols = [p.symbol for p in picks]
     if fetch and G.missing_intraday(symbols, session, bar=G.SQUARE_OFF_BAR):
         G.refresh(symbols, interval="5m", period="1mo")
-    official = official_opens(session)          # the price a pre-open order fills at
+    official, kind = official_opens_with_source(session)   # the price a pre-open order fills at
     trades = []
     for p in picks:
         if len(trades) >= CONFIG.picks:
             break
-        trade = G.simulate_pick(p, G.load_session_bars(p.symbol, session), session, CONFIG,
-                                entry=official.get(p.symbol.removesuffix(".NS")))
+        price = official.get(p.symbol.removesuffix(".NS"))
+        trade = G.simulate_pick(p, G.load_session_bars(p.symbol, session), session, CONFIG, entry=price)
         if trade is not None:
             trades.append(trade)
+            if sources is not None:
+                sources[trade.symbol] = kind if price else "first-bar"
     now = now or datetime.now(IST)
     finished = session < now.date() or now.strftime("%H:%M") >= "15:30"
     short = [t for t in trades if t.exit_reason == "LAST_BAR"]
@@ -807,9 +813,10 @@ def adopt_remote_sessions(book: pd.DataFrame, remote: pd.DataFrame | None) -> tu
     return pd.concat([book, remote[remote["session"].isin(new)]], ignore_index=True), new
 
 
-def _sync_record(message: str, recorded: list[str]) -> None:
+def _sync_record(message: str, recorded: list[str], repriced: list[str] = ()) -> None:
     """Publish the paper book.  On GitHub Actions only if `main` has not recorded
-    these sessions meanwhile (the laptop's 15:40 record wins)."""
+    these sessions meanwhile (the laptop's 15:40 record wins), and re-priced ones
+    only while main still has them at the first-bar price."""
     from nse_intraday_ai import cloud_sync
 
     if not os.environ.get("GITHUB_ACTIONS"):
@@ -822,8 +829,15 @@ def _sync_record(message: str, recorded: list[str]) -> None:
         raw = read(rel)
         if not raw:
             return True
-        done = set(pd.read_csv(io.StringIO(raw))["session"])
-        return not (set(recorded) & done)
+        main = pd.read_csv(io.StringIO(raw))
+        if set(recorded) & set(main["session"]):
+            return False
+        if repriced:                                          # someone already re-priced them
+            rows = main[main["session"].isin(set(repriced))]
+            src = rows["entry_source"] if "entry_source" in rows else pd.Series(index=rows.index, dtype=object)
+            if not rows.empty and not (src.isna() | (src == "first-bar")).any():
+                return False
+        return True
 
     ok = cloud_sync.publish([PAPER], message, force=True, attempts=3, guard=nobody_recorded)
     print("published the paper book to main" if ok else "main already has these sessions — not published")
@@ -836,6 +850,34 @@ def list_source(payload: dict) -> tuple[str, str]:
         return ranked, "cloud"
     built = str(payload.get("generated_at", ""))[:10]
     return ranked, ("laptop-evening" if built and built < str(payload.get("session", "")) else "laptop-morning")
+
+
+def sessions_to_reprice(book: pd.DataFrame, *, days: int = 60) -> list[date]:
+    """Sessions in the paper book whose entries came from the first 5-minute bar and
+    whose official opens are now published.
+
+    2026-12-14: 55% of paper trades had been booked at Yahoo's first 5-minute price
+    (the 15:40 record runs before NSE's ~18:00 bhavcopy), on average 7.5 bps worse
+    for a short than the official open a pre-open order fills at.  Rows from before
+    the entry_source column are judged by comparing their entry with the official open."""
+    if book.empty or not {"session", "symbol", "entry"} <= set(book.columns):
+        return []
+    cutoff = (datetime.now(IST).date() - timedelta(days=days)).isoformat()
+    recent = book[(book["session"] >= cutoff) & (book.get("quantity", 1) > 0)]
+    out = []
+    for s, rows in recent.groupby("session"):
+        marked = rows["entry_source"] if "entry_source" in rows else pd.Series(index=rows.index, dtype=object)
+        if (marked == "first-bar").any() or marked.isna().any():
+            opens, kind = official_opens_with_source(date.fromisoformat(s))
+            if not kind:
+                continue
+            legacy = rows[marked.isna()]
+            stale = (marked == "first-bar").any() or any(
+                abs(e / opens[y.removesuffix(".NS")] - 1) * 1e4 > 0.5
+                for y, e in zip(legacy["symbol"], legacy["entry"]) if opens.get(y.removesuffix(".NS")))
+            if stale:
+                out.append(date.fromisoformat(s))
+    return out
 
 
 def remote_dated_payload(session: date) -> dict | None:
@@ -897,8 +939,14 @@ def cmd_record(args) -> None:
         coverage = {}
     newest = max(coverage) if coverage else None
     recorded = []
+    reprice = [] if args.date else sessions_to_reprice(book)
+    if reprice:
+        print(f"re-pricing from the official open (booked at the first 5-minute bar): "
+              f"{', '.join(d.isoformat() for d in reprice)}")
+    sessions = sorted(set(sessions) | set(reprice))
+    repriced = []
     for session in sessions:
-        if newest and session < newest and coverage.get(session, 0) == 0:
+        if newest and session < newest and coverage.get(session, 0) == 0 and session not in reprice:
             continue                     # a holiday: no real bars, later days have them
         payload = G.picks_payload(session)
         if payload is None:
@@ -907,8 +955,9 @@ def cmd_record(args) -> None:
         if G.published_late(payload):
             print(f"{session}: the list went out after {G.ENTRY_CUTOFF} (LATE, 'skip today') — not recorded")
             continue
+        sources: dict[str, str] = {}
         try:
-            trades = record_session(session, fetch=not args.no_fetch)
+            trades = record_session(session, fetch=not args.no_fetch, sources=sources)
         except IncompleteSession as exc:
             print(f"{session}: intraday data incomplete ({exc}) — not recorded, retried next run")
             continue
@@ -918,16 +967,31 @@ def cmd_record(args) -> None:
         rows = pd.DataFrame([{**asdict(t), "net": round(t.net, 2)} for t in trades])
         rows["session"] = session.isoformat()
         rows["ranked_by"], rows["source"] = list_source(payload)
+        rows["entry_source"] = rows["symbol"].map(sources).fillna("first-bar")
+        if session in reprice:
+            if (rows["entry_source"] == "first-bar").all():
+                print(f"{session}: the official opens are still not available — kept as booked")
+                continue
+            before = book.loc[book["session"] == session.isoformat(), "net"].sum()
+            if len(rows) < (book["session"] == session.isoformat()).sum():
+                print(f"{session}: re-pricing found fewer trades ({len(rows)}) — kept as booked")
+                continue
+            print(f"{session}: re-priced from the official open ₹{before:+,.0f} → ₹{rows['net'].sum():+,.0f}")
+            repriced.append(session)
         if not book.empty:
             book = book[book["session"] != session.isoformat()]
         book = pd.concat([book, rows], ignore_index=True)
-        recorded.append((session, trades))
-    if not recorded and not dropped_late:
+        if session not in reprice:
+            recorded.append((session, trades))
+    if not recorded and not dropped_late and not repriced:
         return
     OUT.mkdir(parents=True, exist_ok=True)
     atomic_write_csv(PAPER, book.sort_values(["session", "symbol"]), index=False)
     if not recorded:
-        if not os.environ.get("GITHUB_ACTIONS"):
+        if repriced:
+            _sync_record("chore(data): paper book re-priced from official opens [skip ci]", [],
+                         [d.isoformat() for d in repriced])
+        elif not os.environ.get("GITHUB_ACTIONS"):
             _sync("chore(data): paper book without LATE lists [skip ci]")
         return
 
@@ -943,7 +1007,7 @@ def cmd_record(args) -> None:
         push(f"📒 Gap-reversal result {session:%d %b}", body,
              enabled=args.push and session == recorded[-1][0], priority="default")
     _sync_record(f"chore(data): paper result for {recorded[-1][0]} [skip ci]",
-                 [d.isoformat() for d, _ in recorded])
+                 [d.isoformat() for d, _ in recorded], [d.isoformat() for d in repriced])
 
 
 def relay_target(now: datetime) -> tuple[date, datetime]:

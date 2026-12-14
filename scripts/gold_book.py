@@ -183,12 +183,12 @@ def tradable_rules(payload: dict) -> set[str]:
 
 def record_session(session: date, payload: dict) -> list[dict] | None:
     from nse_intraday_ai import gap_reversal as G
-    from nse_intraday_ai.nse_preopen import archived_opens
+    from nse_intraday_ai.nse_preopen import official_opens_with_source
     picks = [p for p in payload.get("picks", []) if p["rule"] in tradable_rules(payload)]
     if not picks:
         return []
     G.refresh([p["symbol"] + ".NS" for p in picks], interval="5m", period="60d")
-    official = archived_opens(session)
+    official, kind = official_opens_with_source(session)   # what a pre-open order fills at
     rows = []
     past = session < datetime.now(IST).date()
     for p in picks:
@@ -198,11 +198,27 @@ def record_session(session: date, payload: dict) -> list[dict] | None:
             continue
         if bars.empty or (G.SQUARE_OFF_BAR not in bars.index and bars.index.max() < G.SQUARE_OFF_BAR - 1):
             return None                                       # not complete yet: retry next run
-        t = GB.simulate(p, bars, GB.entry_bar(p["rule"]), G.SQUARE_OFF_BAR,
-                        open_price=official.get(p["symbol"]))
+        price = official.get(p["symbol"])
+        t = GB.simulate(p, bars, GB.entry_bar(p["rule"]), G.SQUARE_OFF_BAR, open_price=price)
         if t is not None:
-            rows.append({"session": session.isoformat(), **t})
+            src = "09:20-bar" if GB.entry_bar(p["rule"]) else (kind if price else "first-bar")
+            rows.append({"session": session.isoformat(), **t, "entry_source": src})
     return rows
+
+
+def sessions_to_reprice(book: pd.DataFrame) -> list[date]:
+    """Sessions whose pre-open (LENDERS) trades were booked at the first 5-minute bar
+    and whose official opens are now published (see scripts/gap_reversal.py)."""
+    from nse_intraday_ai.nse_preopen import official_opens_with_source
+    if book.empty or "rule" not in book:
+        return []
+    lenders = book[book["rule"] == "LENDERS"]
+    src = lenders["entry_source"] if "entry_source" in lenders else pd.Series(index=lenders.index, dtype=object)
+    out = []
+    for s in sorted(set(lenders.loc[src.isna() | (src == "first-bar"), "session"])):
+        if official_opens_with_source(date.fromisoformat(s))[1]:
+            out.append(date.fromisoformat(s))
+    return out
 
 
 def cmd_record(args) -> None:
@@ -219,7 +235,9 @@ def cmd_record(args) -> None:
     last = now.date() if now.strftime("%H:%M") >= "15:30" else now.date() - timedelta(days=1)
     sessions = [d.date() for d in pd.bdate_range(max(FORWARD_START, last - timedelta(days=45)), last)
                 if is_trading_day(d.date()) and d.date().isoformat() not in done]
-    recorded = []
+    reprice = sessions_to_reprice(book)
+    sessions = sorted(set(sessions) | set(reprice))
+    recorded, repriced = [], []
     for s in sessions:
         payload = GB.load(s) or GB.remote_payload(s)
         if not payload:
@@ -229,11 +247,28 @@ def cmd_record(args) -> None:
         if rows is None:
             print(f"{s}: intraday bars incomplete — retried next run")
             continue
+        if s in reprice:
+            old_rows = book[book["session"] == s.isoformat()]
+            if not rows or len(rows) < len(old_rows[old_rows["rule"] != "NONE"]) or \
+                    all(r.get("entry_source") == "first-bar" for r in rows if r["rule"] == "LENDERS"):
+                print(f"{s}: re-pricing not possible yet — kept as booked")
+                continue
+            print(f"{s}: re-priced from the official open ₹{old_rows['net'].sum():+,.0f} → "
+                  f"₹{sum(r['net'] for r in rows):+,.0f}")
+            book = book[book["session"] != s.isoformat()]
+            book = pd.concat([book, pd.DataFrame(rows)], ignore_index=True)
+            repriced.append(s)
+            continue
         if not rows:                                          # a no-trade day is still a recorded day
             rows = [{"session": s.isoformat(), "symbol": "", "side": "", "rule": "NONE", "entry": 0, "exit": 0,
                      "quantity": 0, "exit_reason": "NO_TRADE", "exit_time": "", "gross": 0, "costs": 0, "net": 0}]
         book = pd.concat([book, pd.DataFrame(rows)], ignore_index=True)
         recorded.append((s, rows))
+    if not recorded and repriced:
+        GB.OUT.mkdir(parents=True, exist_ok=True)
+        atomic_write_csv(GB.PAPER, book.sort_values(["session", "symbol"]), index=False)
+        publish([GB.PAPER], f"chore(data): gold paper book re-priced from official opens [skip ci]")
+        return
     if not recorded:
         print("nothing new to record")
         return

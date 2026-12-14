@@ -454,3 +454,24 @@ def test_record_keeps_a_day_whose_on_time_list_is_on_main(tmp_path, monkeypatch)
     gs.cmd_record(SimpleNamespace(date=None, no_fetch=True, push=False))
     assert "2026-12-10" in set(pd.read_csv(gs.PAPER)["session"])             # not dropped
     assert json.loads(dated.read_text())["publisher"] == "github-actions"     # local copy now agrees
+
+
+def test_first_bar_entries_are_repriced_once_the_official_open_is_out(monkeypatch):
+    # 2026-12-14: 55% of paper trades were booked at Yahoo's first 5-minute price,
+    # 7.5 bps worse on average for a short than the official open.
+    import pandas as pd
+    gs = _gs()
+    opens = {"A": 100.0, "B": 50.0}
+    today = datetime.now(IST).date()
+    d1, d2, d3, d4, d5 = (today - pd.Timedelta(days=k) for k in (5, 4, 3, 2, 1))
+    monkeypatch.setattr(gs, "official_opens_with_source",               # d5: NSE has not published yet
+                        lambda s: ({}, None) if s == d5 else (opens, "official"))
+    book = pd.DataFrame([
+        {"session": d1.isoformat(), "symbol": "A.NS", "entry": 100.0, "quantity": 10, "entry_source": "official"},
+        {"session": d2.isoformat(), "symbol": "A.NS", "entry": 99.9, "quantity": 10, "entry_source": "first-bar"},
+        {"session": d3.isoformat(), "symbol": "B.NS", "entry": 49.9, "quantity": 10, "entry_source": None},    # legacy, off
+        {"session": d4.isoformat(), "symbol": "B.NS", "entry": 50.0, "quantity": 10, "entry_source": None},    # legacy, equal
+        {"session": d5.isoformat(), "symbol": "A.NS", "entry": 99.0, "quantity": 10, "entry_source": "first-bar"},
+    ])
+    assert gs.sessions_to_reprice(book) == [d2, d3]
+    assert gs.sessions_to_reprice(book.drop(columns=["entry"])) == []
