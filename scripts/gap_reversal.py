@@ -253,6 +253,11 @@ def cloud_evening_twin(target: date, remote, *, now: datetime | None = None) -> 
             f"trained through {mine}, all inputs present) stands — not sending the same list twice")
 
 
+def too_late_to_build(now: datetime) -> bool:
+    """True when the list being built would be today's and the entry cutoff has passed."""
+    return G.next_session(pd.Timestamp(now)) == now.date() and now.strftime("%H:%M") > G.ENTRY_CUTOFF
+
+
 def cmd_picks(args) -> None:
     wait_for_clock()
     session = date.fromisoformat(args.date) if args.date else None
@@ -263,6 +268,17 @@ def cmd_picks(args) -> None:
         if today.weekday() < 5 and not is_trading_day(today):
             print(f"{today}: NSE holiday — no list published")
             return
+        now = datetime.now(IST)
+        if too_late_to_build(now):
+            # 2026-12-10: the laptop woke at 09:50, could not reach GitHub yet (Wi-Fi
+            # still reconnecting), built a LATE list and overwrote the cloud's 08:20
+            # list in the app.  A list after the cutoff is "skip today" by design, so
+            # it is never built: whatever went out on time stands.
+            print(f"{now:%H:%M}: past the {G.ENTRY_CUTOFF} entry cutoff — no list for today is built now "
+                  "(the list that went out on time stands)")
+            return
+        if not in_actions:
+            wait_for_network()                                 # the stand-aside checks read GitHub
         # The cloud runner has no model or archive: it only stands in for a laptop
         # that has not published today's list (the checkout holds main's copy).
         if in_actions and laptop_already_published(G.read_picks(), today):
@@ -822,6 +838,16 @@ def list_source(payload: dict) -> tuple[str, str]:
     return ranked, ("laptop-evening" if built and built < str(payload.get("session", "")) else "laptop-morning")
 
 
+def remote_dated_payload(session: date) -> dict | None:
+    """The dated list for `session` as published on GitHub `main` (None if unreadable)."""
+    from nse_intraday_ai import cloud_sync
+    try:
+        raw = cloud_sync.read_remote(G.dated_picks_path(session))
+        return json.loads(raw) if raw else None
+    except Exception:                                         # noqa: BLE001 — offline
+        return None
+
+
 def cmd_record(args) -> None:
     wait_for_clock()
     book = pd.read_csv(PAPER) if PAPER.exists() else pd.DataFrame()
@@ -851,6 +877,15 @@ def cmd_record(args) -> None:
         for s in sorted(set(book["session"])):
             payload = G.read_picks(G.dated_picks_path(date.fromisoformat(s)))
             if payload is not None and payload.get("session") == s and G.published_late(payload):
+                # 2026-12-14: the local copy was a late laptop rebuild, but the cloud's
+                # on-time list (on main) was the one traded and recorded — keep the day.
+                on_main = remote_dated_payload(date.fromisoformat(s))
+                if on_main is not None and on_main.get("session") == s and not G.published_late(on_main):
+                    print(f"{s}: keeping the day — main has the on-time list "
+                          f"({on_main.get('publisher', '?')} {str(on_main.get('generated_at', ''))[11:16]})")
+                    from nse_intraday_ai.atomic_io import atomic_write_json
+                    atomic_write_json(G.dated_picks_path(date.fromisoformat(s)), on_main)
+                    continue
                 dropped_late.append(s)
         if dropped_late:
             book = book[~book["session"].isin(dropped_late)]
