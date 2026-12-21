@@ -1,21 +1,36 @@
 {
   "session": "2026-12-21",
-  "stage": "preopen",
-  "generated_at": "2026-12-21T09:00:42+05:30",
+  "stage": "open",
+  "generated_at": "2026-12-21T09:16:03+05:30",
   "gold": {
     "overnight_pct": -0.08,
     "trend20_pct": 2.31,
     "vs_ma50_pct": -6.17,
     "trend": "MIXED"
   },
-  "picks": [],
+  "picks": [
+    {
+      "symbol": "SKYGOLD",
+      "side": "SHORT",
+      "rule": "GAP_FADE",
+      "reason": "opened +4.02%, gold explains -0.01%: fade the +4.03% rest",
+      "prev_close": 888.95,
+      "open": 924.65,
+      "atr_pct": 4.95,
+      "stop_pct": 3.71,
+      "quantity": 135,
+      "entry": "09:16-09:20 (MIS market order)",
+      "beta": 0.154,
+      "resid_pct": 4.03
+    }
+  ],
   "universe": [
     {
       "symbol": "BLUESTONE",
       "lender": false,
       "tradable": true,
       "prev_close": 748.15,
-      "gap_pct": null,
+      "gap_pct": -0.45,
       "beta": 0.162,
       "turnover_cr": 31.1
     },
@@ -24,7 +39,7 @@
       "lender": false,
       "tradable": true,
       "prev_close": 297.1,
-      "gap_pct": null,
+      "gap_pct": -0.19,
       "beta": 0.299,
       "turnover_cr": 41.9
     },
@@ -33,7 +48,7 @@
       "lender": true,
       "tradable": true,
       "prev_close": 523.15,
-      "gap_pct": null,
+      "gap_pct": 0.16,
       "beta": 0.286,
       "turnover_cr": 218.9
     },
@@ -42,7 +57,7 @@
       "lender": false,
       "tradable": true,
       "prev_close": 725.8,
-      "gap_pct": null,
+      "gap_pct": -0.11,
       "beta": 0.233,
       "turnover_cr": 743.0
     },
@@ -51,7 +66,7 @@
       "lender": true,
       "tradable": true,
       "prev_close": 255.0,
-      "gap_pct": null,
+      "gap_pct": -0.78,
       "beta": 0.416,
       "turnover_cr": 192.8
     },
@@ -60,7 +75,7 @@
       "lender": false,
       "tradable": false,
       "prev_close": 12.73,
-      "gap_pct": null,
+      "gap_pct": 0.16,
       "beta": 0.121,
       "turnover_cr": 9.1
     },
@@ -69,7 +84,7 @@
       "lender": true,
       "tradable": true,
       "prev_close": 2465.0,
-      "gap_pct": null,
+      "gap_pct": -0.65,
       "beta": 0.514,
       "turnover_cr": 290.6
     },
@@ -78,7 +93,7 @@
       "lender": false,
       "tradable": false,
       "prev_close": 13.79,
-      "gap_pct": null,
+      "gap_pct": 0.94,
       "beta": 0.222,
       "turnover_cr": 488.3
     },
@@ -87,7 +102,7 @@
       "lender": false,
       "tradable": true,
       "prev_close": 570.25,
-      "gap_pct": null,
+      "gap_pct": 0.64,
       "beta": 0.205,
       "turnover_cr": 14.3
     },
@@ -105,7 +120,7 @@
       "lender": false,
       "tradable": true,
       "prev_close": 279.45,
-      "gap_pct": null,
+      "gap_pct": -0.38,
       "beta": 0.252,
       "turnover_cr": 21.9
     },
@@ -114,7 +129,7 @@
       "lender": false,
       "tradable": true,
       "prev_close": 199.39,
-      "gap_pct": null,
+      "gap_pct": 0.0,
       "beta": 0.202,
       "turnover_cr": 19.5
     },
@@ -123,7 +138,7 @@
       "lender": false,
       "tradable": true,
       "prev_close": 888.95,
-      "gap_pct": null,
+      "gap_pct": 4.02,
       "beta": 0.154,
       "turnover_cr": 100.8
     },
@@ -141,7 +156,7 @@
       "lender": false,
       "tradable": true,
       "prev_close": 3524.2,
-      "gap_pct": null,
+      "gap_pct": -0.57,
       "beta": 0.18,
       "turnover_cr": 27.1
     },
@@ -150,7 +165,7 @@
       "lender": false,
       "tradable": true,
       "prev_close": 4662.6,
-      "gap_pct": null,
+      "gap_pct": 0.0,
       "beta": 0.155,
       "turnover_cr": 527.6
     },
@@ -159,7 +174,7 @@
       "lender": false,
       "tradable": true,
       "prev_close": 150.07,
-      "gap_pct": null,
+      "gap_pct": -0.05,
       "beta": 0.268,
       "turnover_cr": 52.0
     }
@@ -171,9 +186,10 @@
     "stop_atr": 0.75,
     "capital_per_name": 125000.0
   },
-  "opens_from": null,
+  "opens_from": "pre-open auction (NSE)",
   "publisher": "github-actions",
   "published": {
-    "preopen": "2026-12-21T09:00:30+05:30"
+    "preopen": "2026-12-21T09:00:30+05:30",
+    "open": "2026-12-21T09:16:00+05:30"
   }
 }
