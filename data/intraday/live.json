@@ -1,6 +1,6 @@
 {
   "session": "2026-12-24",
-  "generated_at": "2026-12-24T15:40:05+05:30",
+  "generated_at": "2026-12-24T15:45:05+05:30",
   "nbar": 75,
   "last_bar": "15:25",
   "breadth": {
@@ -1116,9 +1116,9 @@
       "chg_pct": -12.685,
       "from_open_pct": 0.09,
       "gap_pct": -12.764,
-      "rel_volume": 0.05,
-      "turnover_cr": 5.71,
-      "vs_vwap_pct": -0.076,
+      "rel_volume": 0.054,
+      "turnover_cr": 6.107,
+      "vs_vwap_pct": -0.068,
       "to_upper_pct": 37.434,
       "to_lower_pct": 8.378,
       "band": 20.0,
