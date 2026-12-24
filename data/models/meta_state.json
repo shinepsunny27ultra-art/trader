@@ -748,7 +748,7 @@
       "cusum": 14.47
     }
   ],
-  "expected_bps": 46.61,
+  "expected_bps": 46.37,
   "slack_bps": 40.0,
   "threshold_bps": 1000.0,
   "cusum": 14.472102508544921,
