@@ -1,6 +1,6 @@
 {
   "session": "2026-12-24",
-  "generated_at": "2026-12-24T15:30:05+05:30",
+  "generated_at": "2026-12-24T15:35:01+05:30",
   "nbar": 75,
   "last_bar": "15:25",
   "breadth": {
@@ -1718,6 +1718,13 @@
     }
   ],
   "announcements": [
+    {
+      "time": "15:31",
+      "symbol": "JUBLINGREA",
+      "category": "Issue of Securities",
+      "text": "Jubilant Ingrevia Limited has informed the Exchange about issue of Issuance of Commercial Papers of Rs. 100 Crores for 70 days",
+      "move_since_pct": null
+    },
     {
       "time": "15:24",
       "symbol": "JUBLFOOD",
